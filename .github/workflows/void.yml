@@ -36,7 +36,7 @@ jobs:
           test "$(getconf GNU_LIBC_VERSION)" = 'glibc 2.41'
           xbps-install -Sy git make gcc pkg-config meson ninja rust cargo zig go \
             gettext python3 python3-argcomplete python3-docutils perl dbus \
-            libxcvt xorg-server-xwayland mesa-dri xz \
+            libxcvt xorg-server-xwayland mesa-dri dejavu-fonts-ttf xz \
             graphene-devel pixman-devel glib-devel gtk4-devel libadwaita-devel \
             libxkbcommon-devel atk-devel at-spi2-atk-devel colord-devel lcms2-devel \
             libei-devel libdisplay-info-devel libdrm-devel pango-devel \
@@ -78,6 +78,7 @@ jobs:
           glib-compile-schemas "$GSETTINGS_SCHEMA_DIR"
           ldd -r "$output/bin/cali-compositor" > "$output/link-check.log" 2>&1
           if grep -E 'not found|undefined symbol' "$output/link-check.log"; then exit 1; fi
+          test -n "$(fc-list)"
           SMOKE_SECONDS=10 bash scripts/smoke-sookie.sh "$output/bin/cali-compositor"
           tar -C "$output" -cJf "$output/calide-void-glibc-241-x86_64.tar.xz" bin root link-check.log
           VOID
