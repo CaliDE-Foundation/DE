@@ -27,7 +27,9 @@ jobs:
 
       - name: Build and smoke-test on Void
         run: |
-          docker run --rm -i -v "$PWD:/src" -w /src ghcr.io/void-linux/void-glibc-full:latest bash -se <<'VOID'
+          docker run --rm -i -v "$PWD:/src" -w /src \
+            ghcr.io/void-linux/void-glibc-full@sha256:e98f8cdde9e6ca85f8542fad5cdd06032a05dca3bf2b81757949bb24d67afa37 \
+            sh -ec 'xbps-install -Sy bash; exec bash -se' <<'VOID'
           set -o pipefail
           xbps-install -Suy
           xbps-install -Suy
