@@ -34,7 +34,18 @@ jobs:
           xbps-install -Suy
           xbps-install -Suy
           test "$(getconf GNU_LIBC_VERSION)" = 'glibc 2.41'
-          xbps-install -Sy bash git make gcc pkg-config meson ninja rust cargo zig go +            gettext python3 perl dbus xorg-server-xwayland mesa-dri +            graphene-devel pixman-devel glib-devel gtk4-devel libadwaita-devel +            libxkbcommon-devel atk-devel at-spi2-atk-devel colord-devel lcms2-devel +            libei-devel libdisplay-info-devel libdrm-devel pango-devel +            harfbuzz-devel fribidi-devel libX11-devel libXcomposite-devel +            libXcursor-devel libXdamage-devel libXext-devel libXfixes-devel +            libXi-devel libXrandr-devel libxcb-devel libXinerama-devel libXau-devel +            xkeyboard-config gnome-desktop-devel libcanberra-devel MesaLib-devel +            wayland-devel wayland-protocols elogind-devel eudev-libudev-devel +            eudev libgudev-devel libinput-devel libwacom-devel +            startup-notification-devel pipewire-devel pam-devel
+          xbps-install -Sy git make gcc pkg-config meson ninja rust cargo zig go \
+            gettext python3 perl dbus xorg-server-xwayland mesa-dri \
+            graphene-devel pixman-devel glib-devel gtk4-devel libadwaita-devel \
+            libxkbcommon-devel atk-devel at-spi2-atk-devel colord-devel lcms2-devel \
+            libei-devel libdisplay-info-devel libdrm-devel pango-devel \
+            harfbuzz-devel fribidi-devel libX11-devel libXcomposite-devel \
+            libXcursor-devel libXdamage-devel libXext-devel libXfixes-devel \
+            libXi-devel libXrandr-devel libxcb-devel libXinerama-devel libXau-devel \
+            xkeyboard-config gnome-desktop-devel libcanberra-devel MesaLib-devel \
+            wayland-devel wayland-protocols elogind-devel eudev-libudev-devel \
+            eudev libgudev-devel libinput-devel libwacom-devel \
+            startup-notification-devel pipewire-devel pam-devel
           test "$(zig version)" = '0.13.0'
 
           output=$PWD/out/void241
