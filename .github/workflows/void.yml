@@ -48,6 +48,8 @@ jobs:
             eudev libgudev-devel libinput-devel libwacom-devel \
             startup-notification-devel pipewire-devel pam-devel
           test "$(zig version)" = '0.13.0'
+          # The runner owns the bind-mounted checkout; Go queries it for VCS metadata.
+          git config --global --add safe.directory /src
 
           output=$PWD/out/void241
           prefix=$output/root
