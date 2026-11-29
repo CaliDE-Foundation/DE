@@ -1,0 +1,73 @@
+name: Void glibc 2.41
+
+on:
+  push:
+    branches: [main, ci/void-glibc-241]
+    paths:
+      - '.github/workflows/void.yml'
+      - 'compositor/**'
+      - 'shell/**'
+      - 'services/**'
+      - 'settings-app/**'
+      - 'data/**'
+      - 'scripts/smoke-sookie.sh'
+      - 'Cargo.*'
+      - 'Makefile'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Build and smoke-test on Void
+        run: |
+          docker run --rm -i -v "$PWD:/src" -w /src ghcr.io/void-linux/void-glibc-full:latest bash -se <<'VOID'
+          set -o pipefail
+          xbps-install -Suy
+          xbps-install -Suy
+          test "$(getconf GNU_LIBC_VERSION)" = 'glibc 2.41'
+          xbps-install -Sy bash git make gcc pkg-config meson ninja rust cargo zig go +            gettext python3 perl dbus xorg-server-xwayland mesa-dri +            graphene-devel pixman-devel glib-devel gtk4-devel libadwaita-devel +            libxkbcommon-devel atk-devel at-spi2-atk-devel colord-devel lcms2-devel +            libei-devel libdisplay-info-devel libdrm-devel pango-devel +            harfbuzz-devel fribidi-devel libX11-devel libXcomposite-devel +            libXcursor-devel libXdamage-devel libXext-devel libXfixes-devel +            libXi-devel libXrandr-devel libxcb-devel libXinerama-devel libXau-devel +            xkeyboard-config gnome-desktop-devel libcanberra-devel MesaLib-devel +            wayland-devel wayland-protocols elogind-devel eudev-libudev-devel +            eudev libgudev-devel libinput-devel libwacom-devel +            startup-notification-devel pipewire-devel pam-devel
+          test "$(zig version)" = '0.13.0'
+
+          output=$PWD/out/void241
+          prefix=$output/root
+          mkdir -p "$output"
+          # Use the same Sookie revision as the successful native Void build.
+          git init "$output/sookie"
+          git -C "$output/sookie" fetch --depth=1 https://github.com/CaliDE-Foundation/Sookie.git 039b8c72b2b8a5f357134bd3474601049dcce149
+          git -C "$output/sookie" checkout --detach FETCH_HEAD
+          git clone --depth=1 --branch 51.rc https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas.git "$output/schemas"
+          meson setup "$output/schemas-build" "$output/schemas" --prefix="$prefix" -Dintrospection=false
+          meson install -C "$output/schemas-build"
+          export PKG_CONFIG_PATH="$prefix/lib/pkgconfig:$prefix/lib64/pkgconfig:$prefix/share/pkgconfig"
+          meson setup "$output/sookie-build" "$output/sookie" --prefix="$prefix" \
+            -Dudev_dir="$prefix/lib/udev" -Dtests=disabled -Dintrospection=false -Dprofiler=false
+          ninja -C "$output/sookie-build" -j4 install
+
+          export CARGO_TARGET_DIR="$output/target"
+          make JOBS=4 OUT=out/void241/bin shell services settings-app
+          (cd compositor && zig build -j4 -Dcpu=baseline -Doptimize=ReleaseSafe \
+            -Dsookie=true -Dshell-lib="$CARGO_TARGET_DIR/release/libcali_shell.a" --prefix "$output")
+
+          export LD_LIBRARY_PATH="$prefix/lib:$prefix/lib/sookie-52"
+          export GSETTINGS_SCHEMA_DIR="$prefix/share/glib-2.0/schemas"
+          export XDG_DATA_DIRS="$prefix/share:/usr/share"
+          cp data/10_calide.gschema.override "$GSETTINGS_SCHEMA_DIR/"
+          glib-compile-schemas "$GSETTINGS_SCHEMA_DIR"
+          ldd -r "$output/bin/cali-compositor" > "$output/link-check.log" 2>&1
+          if grep -E 'not found|undefined symbol' "$output/link-check.log"; then exit 1; fi
+          SMOKE_SECONDS=10 bash scripts/smoke-sookie.sh "$output/bin/cali-compositor"
+          tar -C "$output" -cJf "$output/calide-void-glibc-241-x86_64.tar.xz" bin root link-check.log
+          VOID
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: calide-void-glibc-241-x86_64
+          path: out/void241/calide-void-glibc-241-x86_64.tar.xz
+          if-no-files-found: error
