@@ -1,8 +1,10 @@
 <div align="center">
 
-# Cali
+<img src=".github/assets/calide.webp" width="112" alt="CaliDE logo">
 
-A desktop that feels like GNOME and lets you make it yours.
+# CaliDE
+
+A GNOME-inspired Linux desktop environment with its own identity, inspired by COSMIC's approach to customization.
 
 [![Build](https://github.com/CaliDE-Foundation/DE/actions/workflows/build.yml/badge.svg)](https://github.com/CaliDE-Foundation/DE/actions/workflows/build.yml)
 
