@@ -118,7 +118,7 @@ pub fn font(weight: Weight, delta: f32) [*:0]const u8 {
 
 /// Matches a choice setting to an enum by name ("scale" -> .scale).
 pub fn parseEnum(comptime E: type, name: []const u8, fallback: E) E {
-    inline for (@typeInfo(E).Enum.fields) |f| {
+    inline for (@typeInfo(E).@"enum".fields) |f| {
         if (std.mem.eql(u8, f.name, name)) return @enumFromInt(f.value);
     }
     if (std.mem.eql(u8, name, "top-right")) return fallback;

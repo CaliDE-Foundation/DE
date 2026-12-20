@@ -43,7 +43,7 @@ fn startSessionTarget() void {
     bus.call("org.freedesktop.systemd1", "/org/freedesktop/systemd1", "org.freedesktop.systemd1.Manager", "StartUnit", c.g_variant_new("(ss)", "cali-session.target", "replace"), &sessionTargetStarted, null);
 }
 
-fn sessionTargetStarted(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.C) void {
+fn sessionTargetStarted(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.c) void {
     if (bus.finish(result)) |reply| {
         c.g_variant_unref(reply);
         std.log.info("session: started cali-session.target", .{});
@@ -66,7 +66,7 @@ pub fn registerWithGdm(stage: ?*c.ClutterStage) void {
 
 var gdm_paint_handler: c.gulong = 0;
 
-fn firstPaint(stage: ?*c.ClutterStage, _: c.gpointer) callconv(.C) void {
+fn firstPaint(stage: ?*c.ClutterStage, _: c.gpointer) callconv(.c) void {
     c.g_signal_handler_disconnect(@ptrCast(stage), gdm_paint_handler);
     gdm_paint_handler = 0;
     var err: ?*c.GError = null;
@@ -83,7 +83,7 @@ fn firstPaint(stage: ?*c.ClutterStage, _: c.gpointer) callconv(.C) void {
     c.g_object_unref(system);
 }
 
-fn gdmRegistered(source: ?*c.GObject, result: ?*c.GAsyncResult, data: c.gpointer) callconv(.C) void {
+fn gdmRegistered(source: ?*c.GObject, result: ?*c.GAsyncResult, data: c.gpointer) callconv(.c) void {
     const method: [*:0]const u8 = @ptrCast(data);
     var err: ?*c.GError = null;
     const reply = c.g_dbus_connection_call_finish(@ptrCast(source), result, @ptrCast(&err));
@@ -108,7 +108,7 @@ pub fn startHelpers() void {
     _ = c.g_idle_add(&runHelpers, null);
 }
 
-fn runHelpers(_: c.gpointer) callconv(.C) c.gboolean {
+fn runHelpers(_: c.gpointer) callconv(.c) c.gboolean {
     startPolkitAgent();
     autostart();
     return 0;

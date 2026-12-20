@@ -27,7 +27,7 @@ pub fn init(d: ?*c.MetaDisplay) void {
     plugin.connect(d, "accelerator-activated", &onAccelerator, null);
 }
 
-fn onAccelerator(_: ?*c.MetaDisplay, action: c_uint, _: ?*c.ClutterInputDevice, _: c_uint, _: c.gpointer) callconv(.C) void {
+fn onAccelerator(_: ?*c.MetaDisplay, action: c_uint, _: ?*c.ClutterInputDevice, _: c_uint, _: c.gpointer) callconv(.c) void {
     if (action == 0) return;
     if (action == action_reader) {
         settings.set("screen-reader", c.g_variant_new_boolean(@intFromBool(!config.screen_reader)));
@@ -60,7 +60,7 @@ pub fn update() void {
     }
 }
 
-fn onOrcaExit(pid: c.GPid, _: c_int, _: c.gpointer) callconv(.C) void {
+fn onOrcaExit(pid: c.GPid, _: c_int, _: c.gpointer) callconv(.c) void {
     c.g_spawn_close_pid(pid);
     if (pid == orca_pid) orca_pid = 0;
 }

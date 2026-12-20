@@ -29,7 +29,7 @@ pub fn init(s: ?*c.ClutterActor) void {
     }
 }
 
-fn debugShow(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugShow(_: c.gpointer) callconv(.c) c.gboolean {
     show(c.cali_shell_volume_icon(0.6, false), 0.6);
     return 0;
 }
@@ -81,7 +81,7 @@ fn build(s: *c.ClutterActor) void {
     track = t;
 }
 
-fn fadeOut(_: c.gpointer) callconv(.C) c.gboolean {
+fn fadeOut(_: c.gpointer) callconv(.c) c.gboolean {
     hide_source = 0;
     if (card) |k| {
         ui.ease(k, 250, c.CLUTTER_EASE_OUT_QUAD);

@@ -153,30 +153,30 @@ fn restyleDots(animate: bool) void {
     }
 }
 
-fn onIndicatorClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onIndicatorClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     overview.toggle();
     return 1;
 }
 
-fn onWorkspacesChanged(_: ?*c.MetaWorkspaceManager, _: c_int, _: c.gpointer) callconv(.C) void {
+fn onWorkspacesChanged(_: ?*c.MetaWorkspaceManager, _: c_int, _: c.gpointer) callconv(.c) void {
     rebuildDots();
     scheduleCheck();
 }
 
-fn onActiveChanged(_: ?*c.MetaWorkspaceManager, _: c.gpointer) callconv(.C) void {
+fn onActiveChanged(_: ?*c.MetaWorkspaceManager, _: c.gpointer) callconv(.c) void {
     restyleDots(true);
     scheduleCheck();
 }
 
 // ---- Dynamic workspaces -------------------------------------------------------------
 
-fn onWindowCreated(_: ?*c.MetaDisplay, window: ?*c.MetaWindow, _: c.gpointer) callconv(.C) void {
+fn onWindowCreated(_: ?*c.MetaDisplay, window: ?*c.MetaWindow, _: c.gpointer) callconv(.c) void {
     plugin.connect(window, "workspace-changed", &onWindowChanged, null);
     plugin.connect(window, "unmanaged", &onWindowChanged, null);
     scheduleCheck();
 }
 
-fn onWindowChanged(_: ?*c.MetaWindow, _: c.gpointer) callconv(.C) void {
+fn onWindowChanged(_: ?*c.MetaWindow, _: c.gpointer) callconv(.c) void {
     scheduleCheck();
 }
 
@@ -215,7 +215,7 @@ pub fn indicatorWidth() f32 {
     return indicator_x + @import("ui.zig").preferredWidth(box);
 }
 
-fn runCheck(_: c.gpointer) callconv(.C) c.gboolean {
+fn runCheck(_: c.gpointer) callconv(.c) c.gboolean {
     check_pending = false;
     // Fixed workspaces (dynamic-workspaces off): Sookie keeps the count.
     if (!config.dynamic_workspaces) return 0;
@@ -256,7 +256,7 @@ fn isMinimized(window: ?*c.MetaWindow) bool {
 
 /// Slides the old workspace's windows out and the new one's in, over a
 /// still background. Uses clones, like the overview.
-pub fn switchWorkspace(p: ?*c.MetaPlugin, from: c_int, to: c_int, _: c.MetaMotionDirection) callconv(.C) void {
+pub fn switchWorkspace(p: ?*c.MetaPlugin, from: c_int, to: c_int, _: c.MetaMotionDirection) callconv(.c) void {
     finishSwitch();
     const d = display orelse return c.meta_plugin_switch_workspace_completed(p);
     const s = stage orelse return c.meta_plugin_switch_workspace_completed(p);
@@ -325,11 +325,11 @@ pub fn switchWorkspace(p: ?*c.MetaPlugin, from: c_int, to: c_int, _: c.MetaMotio
     plugin.connect(layer, "transitions-completed", &onSlideDone, null);
 }
 
-fn onSlideDone(_: ?*c.ClutterActor, _: c.gpointer) callconv(.C) void {
+fn onSlideDone(_: ?*c.ClutterActor, _: c.gpointer) callconv(.c) void {
     finishSwitch();
 }
 
-pub fn killSwitchWorkspace(_: ?*c.MetaPlugin) callconv(.C) void {
+pub fn killSwitchWorkspace(_: ?*c.MetaPlugin) callconv(.c) void {
     finishSwitch();
 }
 
@@ -347,7 +347,7 @@ fn finishSwitch() void {
 
 // ---- Debug --------------------------------------------------------------------------
 
-fn debugMoveAndSwitch(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugMoveAndSwitch(_: c.gpointer) callconv(.c) c.gboolean {
     const d = display orelse return 0;
     const window = c.meta_display_get_focus_window(d) orelse {
         std.log.warn("workspaces: no focused window to move", .{});

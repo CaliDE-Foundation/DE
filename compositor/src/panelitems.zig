@@ -142,7 +142,7 @@ fn find(owner: [*c]const u8, id: [*c]const u8) ?usize {
     return null;
 }
 
-fn onMethod(_: ?*c.GDBusConnection, sender: [*c]const u8, _: [*c]const u8, _: [*c]const u8, method: [*c]const u8, params: ?*c.GVariant, invocation: ?*c.GDBusMethodInvocation, _: c.gpointer) callconv(.C) void {
+fn onMethod(_: ?*c.GDBusConnection, sender: [*c]const u8, _: [*c]const u8, _: [*c]const u8, method: [*c]const u8, params: ?*c.GVariant, invocation: ?*c.GDBusMethodInvocation, _: c.gpointer) callconv(.c) void {
     const name = std.mem.span(method);
     if (std.mem.eql(u8, name, "SetItem")) {
         var id: [*c]const u8 = null;
@@ -189,7 +189,7 @@ fn onMethod(_: ?*c.GDBusConnection, sender: [*c]const u8, _: [*c]const u8, _: [*
     c.g_dbus_method_invocation_return_value(invocation, null);
 }
 
-fn onOwnerVanished(_: ?*c.GDBusConnection, name: [*c]const u8, _: c.gpointer) callconv(.C) void {
+fn onOwnerVanished(_: ?*c.GDBusConnection, name: [*c]const u8, _: c.gpointer) callconv(.c) void {
     for (&items, 0..) |*slot, i| {
         const item = &(slot.* orelse continue);
         if (std.mem.eql(u8, std.mem.sliceTo(&item.owner, 0), std.mem.span(name))) remove(i);
@@ -245,7 +245,7 @@ fn emit(index: usize, row: i32) void {
     _ = c.g_dbus_connection_emit_signal(connection, @ptrCast(&item.owner), object_path, iface, "Activated", c.g_variant_new("(si)", @as([*:0]const u8, @ptrCast(&item.id)), row), null);
 }
 
-fn onClicked(actor: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.C) c.gboolean {
+fn onClicked(actor: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.c) c.gboolean {
     const index = @intFromPtr(data) - 1;
     const item = &(items[index] orelse return 1);
     if (item.on_click) |f| {

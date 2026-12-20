@@ -102,7 +102,7 @@ pub fn toggle() void {
     }
 }
 
-fn onOverlayKey(_: ?*c.MetaDisplay, _: c.gpointer) callconv(.C) void {
+fn onOverlayKey(_: ?*c.MetaDisplay, _: c.gpointer) callconv(.c) void {
     std.log.debug("overview: overlay key", .{});
     toggle();
 }
@@ -122,7 +122,7 @@ fn pointerInCorner() bool {
     return pos.x <= x + 1 and pos.y <= y + 1;
 }
 
-fn onHotCorner(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onHotCorner(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     if (hot_corner_enabled and hot_corner_armed and pointerInCorner()) {
         hot_corner_armed = false;
         toggle();
@@ -130,7 +130,7 @@ fn onHotCorner(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv
     return 0;
 }
 
-fn onHotCornerLeft(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onHotCornerLeft(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     // Clutter also sends leave/enter pairs when windows open under a pointer
     // that hasn't moved; only a real move out of the corner re-arms it.
     if (!pointerInCorner()) hot_corner_armed = true;
@@ -139,7 +139,7 @@ fn onHotCornerLeft(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) call
 
 /// Arms the hot corner once the pointer is somewhere else (checked every
 /// second until then).
-fn armHotCornerIfFree(_: c.gpointer) callconv(.C) c.gboolean {
+fn armHotCornerIfFree(_: c.gpointer) callconv(.c) c.gboolean {
     if (pointerInCorner()) return 1; // keep checking
     hot_corner_armed = true;
     return 0;
@@ -150,7 +150,7 @@ pub fn windowMapped() void {
     if (state == .open) close(null);
 }
 
-fn debugOpen(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugOpen(_: c.gpointer) callconv(.c) c.gboolean {
     if (state == .closed) open();
     // CALI_DEBUG_APPS=1 shows the app grid; CALI_DEBUG_SEARCH=<text> searches.
     if (std.posix.getenv("CALI_DEBUG_APPS") != null) setMode(.apps);
@@ -168,7 +168,7 @@ fn debugOpen(_: c.gpointer) callconv(.C) c.gboolean {
     return 0; // run once
 }
 
-fn debugPick(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugPick(_: c.gpointer) callconv(.c) c.gboolean {
     if (n_entries > 0) close(entries[n_entries - 1].window) else close(null);
     std.log.debug("overview: picked a window, closing", .{});
     return 0;
@@ -407,13 +407,13 @@ fn animate(actor: *c.ClutterActor, to: c.CaliRect) void {
 
 // ---- Input while open -------------------------------------------------------------
 
-fn onItemClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, item: c.gpointer) callconv(.C) c.gboolean {
+fn onItemClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, item: c.gpointer) callconv(.c) c.gboolean {
     if (entryIndex(item)) |i| close(entries[i].window);
     return 1; // handled
 }
 
 /// Closes the window (the app may still ask first) and closes the gap.
-fn onCloseClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, item: c.gpointer) callconv(.C) c.gboolean {
+fn onCloseClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, item: c.gpointer) callconv(.c) c.gboolean {
     if (state != .open) return 1;
     const i = entryIndex(item) orelse return 1;
     const d = display orelse return 1;
@@ -425,12 +425,12 @@ fn onCloseClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, item: c.gpointer) ca
     return 1;
 }
 
-fn onItemEnter(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, button: c.gpointer) callconv(.C) c.gboolean {
+fn onItemEnter(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, button: c.gpointer) callconv(.c) c.gboolean {
     fade(@ptrCast(@alignCast(button)), 255);
     return 0;
 }
 
-fn onItemLeave(item: ?*c.ClutterActor, event: ?*c.ClutterEvent, button: c.gpointer) callconv(.C) c.gboolean {
+fn onItemLeave(item: ?*c.ClutterActor, event: ?*c.ClutterEvent, button: c.gpointer) callconv(.c) c.gboolean {
     // Moving onto the close button (a child) isn't leaving the card.
     const to = c.clutter_event_get_related(event);
     if (to != null and c.clutter_actor_contains(item, to) != 0) return 0;
@@ -443,12 +443,12 @@ pub fn closeTo(window: ?*c.MetaWindow) void {
     close(window);
 }
 
-fn onEmptyClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onEmptyClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     close(null);
     return 1;
 }
 
-fn onKey(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onKey(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     switch (c.clutter_event_get_key_symbol(event)) {
         c.CLUTTER_KEY_Super_L, c.CLUTTER_KEY_Super_R => close(null),
         c.CLUTTER_KEY_Escape => {
@@ -574,7 +574,7 @@ fn activate(window: *c.MetaWindow) void {
     }
 }
 
-fn onDimDone(_: ?*c.ClutterActor, _: c.gpointer) callconv(.C) void {
+fn onDimDone(_: ?*c.ClutterActor, _: c.gpointer) callconv(.c) void {
     switch (state) {
         .opening => state = .open,
         .closing => finishClose(),

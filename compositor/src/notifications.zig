@@ -124,7 +124,7 @@ pub fn init(s: ?*c.ClutterActor) void {
     @import("bus.zig").spawnSibling("cali-notifyd");
 }
 
-fn onBusAcquired(conn: ?*c.GDBusConnection, _: [*c]const u8, _: c.gpointer) callconv(.C) void {
+fn onBusAcquired(conn: ?*c.GDBusConnection, _: [*c]const u8, _: c.gpointer) callconv(.c) void {
     connection = conn;
     @import("panelitems.zig").register(conn);
     // The extension manager is a D-Bus-activated service. Only keep it
@@ -158,7 +158,7 @@ fn onMethodCall(
     params: ?*c.GVariant,
     invocation: ?*c.GDBusMethodInvocation,
     _: c.gpointer,
-) callconv(.C) void {
+) callconv(.c) void {
     const name = std.mem.span(method);
     if (std.mem.eql(u8, name, "ShowNotification")) {
         var id: u32 = 0;
@@ -264,11 +264,11 @@ pub fn hide() void {
     plugin.connect(card, "transitions-completed", &destroyWhenDone, null);
 }
 
-fn destroyWhenDone(actor: ?*c.ClutterActor, _: c.gpointer) callconv(.C) void {
+fn destroyWhenDone(actor: ?*c.ClutterActor, _: c.gpointer) callconv(.c) void {
     c.clutter_actor_destroy(actor);
 }
 
-fn onBannerClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onBannerClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     const id = banner_id;
     hide();
     forget(id);

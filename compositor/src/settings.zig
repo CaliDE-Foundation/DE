@@ -28,17 +28,17 @@ pub fn set(key: [*:0]const u8, value: ?*c.GVariant) void {
     bus.call(dest, path, iface, "Set", c.g_variant_new("(sv)", key, value), null, null);
 }
 
-fn onAppeared(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: c.gpointer) callconv(.C) void {
+fn onAppeared(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: c.gpointer) callconv(.c) void {
     bus.call(dest, path, iface, "GetAll", null, &onGetAll, null);
 }
 
-fn onGetAll(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.C) void {
+fn onGetAll(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.c) void {
     const reply = bus.finish(result) orelse return;
     defer c.g_variant_unref(reply);
     bus.forEachEntry(reply, &apply);
 }
 
-fn onChanged(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, params: ?*c.GVariant, _: c.gpointer) callconv(.C) void {
+fn onChanged(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, params: ?*c.GVariant, _: c.gpointer) callconv(.c) void {
     var key: [*c]const u8 = null;
     var value: ?*c.GVariant = null;
     c.g_variant_get(params, "(&sv)", &key, &value);

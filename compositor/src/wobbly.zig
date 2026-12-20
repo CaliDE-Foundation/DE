@@ -37,7 +37,7 @@ fn getType() c.GType {
     return effect_type;
 }
 
-fn classInit(klass: c.gpointer, _: c.gpointer) callconv(.C) void {
+fn classInit(klass: c.gpointer, _: c.gpointer) callconv(.c) void {
     const k: *c.ClutterDeformEffectClass = @ptrCast(@alignCast(klass));
     k.deform_vertex = &deformVertex;
     const effect_class: *c.ClutterEffectClass = @ptrCast(@alignCast(klass));
@@ -46,7 +46,7 @@ fn classInit(klass: c.gpointer, _: c.gpointer) callconv(.C) void {
 
 /// The bent corners reach outside the window; grow the area Clutter redraws
 /// so they don't leave trails behind.
-fn modifyPaintVolume(_: ?*c.ClutterEffect, volume: ?*c.ClutterPaintVolume) callconv(.C) c.gboolean {
+fn modifyPaintVolume(_: ?*c.ClutterEffect, volume: ?*c.ClutterPaintVolume) callconv(.c) c.gboolean {
     const v = volume orelse return 1;
     const pad: f32 = 170; // a little over the largest lag (cali-shell's MAX_LAG)
     var origin: c.graphene_point3d_t = undefined;
@@ -61,7 +61,7 @@ fn modifyPaintVolume(_: ?*c.ClutterEffect, volume: ?*c.ClutterPaintVolume) callc
     return 1;
 }
 
-fn deformVertex(deform: ?*c.ClutterDeformEffect, width: f32, height: f32, vertex: ?*c.ClutterTextureVertex) callconv(.C) void {
+fn deformVertex(deform: ?*c.ClutterDeformEffect, width: f32, height: f32, vertex: ?*c.ClutterTextureVertex) callconv(.c) void {
     const self: *Wobbly = @ptrCast(@alignCast(deform));
     const v = vertex orelse return;
     if (!logged_vertex) {
@@ -101,12 +101,12 @@ fn isMove(op: c_uint) bool {
     return op == c.META_GRAB_OP_MOVING or op == c.META_GRAB_OP_KEYBOARD_MOVING or op == c.META_GRAB_OP_MOVING_UNCONSTRAINED;
 }
 
-fn onGrabBegin(_: ?*c.MetaDisplay, w: ?*c.MetaWindow, op: c_uint, _: ?*anyopaque, _: c.gpointer) callconv(.C) void {
+fn onGrabBegin(_: ?*c.MetaDisplay, w: ?*c.MetaWindow, op: c_uint, _: ?*anyopaque, _: c.gpointer) callconv(.c) void {
     if (!config.wobbly or config.reduce_motion or !isMove(op)) return;
     start(w orelse return);
 }
 
-fn onGrabEnd(_: ?*c.MetaDisplay, w: ?*c.MetaWindow, _: c_uint, _: c.gpointer) callconv(.C) void {
+fn onGrabEnd(_: ?*c.MetaDisplay, w: ?*c.MetaWindow, _: c_uint, _: c.gpointer) callconv(.c) void {
     if (w == window) dragging = false;
 }
 
@@ -164,7 +164,7 @@ fn stop() void {
     dragging = false;
 }
 
-fn tick(_: c.gpointer) callconv(.C) c.gboolean {
+fn tick(_: c.gpointer) callconv(.c) c.gboolean {
     const w = window orelse return 0;
     const e = effect orelse return 0;
     var rect: c.MtkRectangle = undefined;
@@ -191,7 +191,7 @@ fn tick(_: c.gpointer) callconv(.C) c.gboolean {
 var debug_steps: u32 = 0;
 var frozen = false;
 
-fn debugStart(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugStart(_: c.gpointer) callconv(.c) c.gboolean {
     const d = display orelse return 0;
     const w = c.meta_display_get_focus_window(d) orelse return 0;
     start(w);
@@ -200,7 +200,7 @@ fn debugStart(_: c.gpointer) callconv(.C) c.gboolean {
     return 0;
 }
 
-fn debugMove(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugMove(_: c.gpointer) callconv(.c) c.gboolean {
     const w = window orelse return 0;
     var rect: c.MtkRectangle = undefined;
     c.meta_window_get_frame_rect(w, &rect);

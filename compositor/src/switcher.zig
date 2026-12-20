@@ -54,7 +54,7 @@ pub fn init(d: ?*c.MetaDisplay, s: ?*c.ClutterActor) void {
     }
 }
 
-fn onBinding(_: ?*c.MetaDisplay, _: ?*c.MetaWindow, event: ?*const c.ClutterEvent, _: ?*c.MetaKeyBinding, data: c.gpointer) callconv(.C) void {
+fn onBinding(_: ?*c.MetaDisplay, _: ?*c.MetaWindow, event: ?*const c.ClutterEvent, _: ?*c.MetaKeyBinding, data: c.gpointer) callconv(.c) void {
     const backward = data != null;
     if (event) |e| last_event_time = c.clutter_event_get_time(e);
     if (card != null) {
@@ -64,14 +64,14 @@ fn onBinding(_: ?*c.MetaDisplay, _: ?*c.MetaWindow, event: ?*const c.ClutterEven
     }
 }
 
-fn debugOpen(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugOpen(_: c.gpointer) callconv(.c) c.gboolean {
     sticky = true;
     open(false);
     _ = c.g_timeout_add_seconds(3, &debugFinish, null);
     return 0;
 }
 
-fn debugFinish(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugFinish(_: c.gpointer) callconv(.c) c.gboolean {
     finish(true);
     std.log.debug("switcher: switched", .{});
     return 0;
@@ -208,7 +208,7 @@ fn altHeld() bool {
     return depressed & alt_mask != 0;
 }
 
-fn onKeyPress(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onKeyPress(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     // The same Tab may already have reached us as a key binding.
     if (c.clutter_event_get_time(event) == last_event_time) return 1;
     const shift = c.clutter_event_get_state(event) & c.CLUTTER_SHIFT_MASK != 0;
@@ -223,7 +223,7 @@ fn onKeyPress(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callc
     return 1;
 }
 
-fn onKeyRelease(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onKeyRelease(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     switch (c.clutter_event_get_key_symbol(event)) {
         c.CLUTTER_KEY_Alt_L, c.CLUTTER_KEY_Alt_R, c.CLUTTER_KEY_Meta_L, c.CLUTTER_KEY_Meta_R => {
             if (!sticky) finish(true);

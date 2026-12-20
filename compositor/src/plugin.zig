@@ -98,7 +98,7 @@ pub fn getType() c.GType {
     return plugin_type;
 }
 
-fn classInit(klass: c.gpointer, _: c.gpointer) callconv(.C) void {
+fn classInit(klass: c.gpointer, _: c.gpointer) callconv(.c) void {
     const k: *c.MetaPluginClass = @ptrCast(@alignCast(klass));
     k.start = &start;
     k.map = &map;
@@ -115,7 +115,7 @@ fn classInit(klass: c.gpointer, _: c.gpointer) callconv(.C) void {
 
 // ---- Startup ------------------------------------------------------------------
 
-fn start(plugin: ?*c.MetaPlugin) callconv(.C) void {
+fn start(plugin: ?*c.MetaPlugin) callconv(.c) void {
     const d = c.meta_plugin_get_display(plugin);
     display = d;
     const backend = c.meta_context_get_backend(c.meta_display_get_context(d));
@@ -181,7 +181,7 @@ pub fn connect(instance: anytype, signal: [*:0]const u8, handler: anytype, data:
 
 // ---- Background -----------------------------------------------------------------
 
-fn onMonitorsChanged(_: ?*c.MetaMonitorManager, _: c.gpointer) callconv(.C) void {
+fn onMonitorsChanged(_: ?*c.MetaMonitorManager, _: c.gpointer) callconv(.c) void {
     if (background_group) |group| fillBackground(group);
     layoutPanel();
 }
@@ -197,7 +197,7 @@ pub fn fillBackground(group: *c.ClutterActor) void {
     } else blk: {
         const created = c.meta_background_new(d);
         shared_background = created;
-        c.g_object_add_weak_pointer(@ptrCast(created), @ptrCast(&shared_background));
+        c.g_object_add_weak_pointer(@ptrCast(@alignCast(created)), @ptrCast(&shared_background));
         break :blk created;
     };
     defer c.g_object_unref(background);
@@ -273,7 +273,7 @@ var tile_preview: ?*c.ClutterActor = null;
 
 /// Sookie asks to show where a dragged window will snap (half screen,
 /// maximized): an accent-colored rounded area that grows into place.
-fn showTilePreview(_: ?*c.MetaPlugin, window: ?*c.MetaWindow, tile_rect: ?*c.MtkRectangle, _: c_int) callconv(.C) void {
+fn showTilePreview(_: ?*c.MetaPlugin, window: ?*c.MetaWindow, tile_rect: ?*c.MtkRectangle, _: c_int) callconv(.c) void {
     const s = stage_actor orelse return;
     const rect = tile_rect orelse return;
     const gap: f32 = 8;
@@ -305,13 +305,13 @@ fn showTilePreview(_: ?*c.MetaPlugin, window: ?*c.MetaWindow, tile_rect: ?*c.Mtk
     tile_preview = preview;
 }
 
-fn hideTilePreview(_: ?*c.MetaPlugin) callconv(.C) void {
+fn hideTilePreview(_: ?*c.MetaPlugin) callconv(.c) void {
     const preview = tile_preview orelse return;
     tile_preview = null;
     c.clutter_actor_destroy(preview);
 }
 
-fn debugSecondMonitor(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugSecondMonitor(_: c.gpointer) callconv(.c) c.gboolean {
     const d = display orelse return 0;
     if (c.meta_display_get_n_monitors(d) < 2) return 0;
     if (c.meta_display_get_focus_window(d)) |w| c.meta_window_move_to_monitor(w, 1);
@@ -319,7 +319,7 @@ fn debugSecondMonitor(_: c.gpointer) callconv(.C) c.gboolean {
 }
 
 /// CALI_DEBUG_TILE=<seconds>: shows the left-half snap preview for 4 seconds.
-fn debugTile(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugTile(_: c.gpointer) callconv(.c) c.gboolean {
     var rect = panel_rect;
     rect.y += rect.height;
     if (display) |d| {
@@ -332,13 +332,13 @@ fn debugTile(_: c.gpointer) callconv(.C) c.gboolean {
     return 0;
 }
 
-fn debugTileHide(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugTileHide(_: c.gpointer) callconv(.c) c.gboolean {
     hideTilePreview(null);
     return 0;
 }
 
 /// While locked, no keybinding does anything (they could reveal windows).
-fn keybindingFilter(_: ?*c.MetaPlugin, _: ?*c.MetaKeyBinding) callconv(.C) c.gboolean {
+fn keybindingFilter(_: ?*c.MetaPlugin, _: ?*c.MetaKeyBinding) callconv(.c) c.gboolean {
     return @intFromBool(lock.locked);
 }
 
@@ -486,7 +486,7 @@ fn applyStruts() void {
     }
 }
 
-fn onWorkspaceAdded(_: ?*c.MetaWorkspaceManager, _: c_int, _: c.gpointer) callconv(.C) void {
+fn onWorkspaceAdded(_: ?*c.MetaWorkspaceManager, _: c_int, _: c.gpointer) callconv(.c) void {
     applyStruts();
 }
 
@@ -496,7 +496,7 @@ pub fn refreshClock() void {
     placeClockDot();
 }
 
-fn tickClock(_: c.gpointer) callconv(.C) c.gboolean {
+fn tickClock(_: c.gpointer) callconv(.c) c.gboolean {
     const text = clock orelse return 0;
     var buf: [64]u8 = undefined;
     if (c.cali_shell_clock_text(&buf, buf.len) > 0) {
@@ -537,7 +537,7 @@ fn startEffect(plugin: ?*c.MetaPlugin, actor: *c.ClutterActor, effect: Effect) v
     c.g_object_set_data(object, handler_key, @ptrFromInt(id));
 }
 
-fn onEffectDone(actor: ?*c.ClutterActor, plugin: c.gpointer) callconv(.C) void {
+fn onEffectDone(actor: ?*c.ClutterActor, plugin: c.gpointer) callconv(.c) void {
     finishEffect(actor, @ptrCast(@alignCast(plugin)));
 }
 
@@ -569,7 +569,7 @@ fn appWindow(window_actor: ?*c.MetaWindowActor) bool {
 }
 
 /// New windows fade in while growing slightly, like GNOME.
-fn map(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callconv(.C) void {
+fn map(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callconv(.c) void {
     if (!appWindow(window_actor)) return c.meta_plugin_map_completed(plugin, window_actor);
     overview.windowMapped();
 
@@ -596,7 +596,7 @@ fn map(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callconv(.C) v
 }
 
 /// Closing windows fade out while shrinking a little.
-fn destroy(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callconv(.C) void {
+fn destroy(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callconv(.c) void {
     if (!appWindow(window_actor) or config.close_animation == .none) return c.meta_plugin_destroy_completed(plugin, window_actor);
     const actor: *c.ClutterActor = @ptrCast(@alignCast(window_actor));
     c.clutter_actor_set_pivot_point(actor, 0.5, 0.5);
@@ -626,7 +626,7 @@ fn minimizeOffset(actor: *c.ClutterActor) [2]f32 {
 }
 
 /// Minimizing shrinks the window down toward the dock.
-fn minimize(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callconv(.C) void {
+fn minimize(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callconv(.c) void {
     if (!appWindow(window_actor) or config.minimize_animation == .none) return c.meta_plugin_minimize_completed(plugin, window_actor);
     const actor: *c.ClutterActor = @ptrCast(@alignCast(window_actor));
     const offset = minimizeOffset(actor);
@@ -642,7 +642,7 @@ fn minimize(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callconv(
 }
 
 /// Restoring grows the window back out of the dock.
-fn unminimize(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callconv(.C) void {
+fn unminimize(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callconv(.c) void {
     if (!appWindow(window_actor) or config.minimize_animation == .none) return c.meta_plugin_unminimize_completed(plugin, window_actor);
     const actor: *c.ClutterActor = @ptrCast(@alignCast(window_actor));
     const offset = minimizeOffset(actor);
@@ -662,7 +662,7 @@ fn unminimize(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callcon
 }
 
 /// Sookie asks to stop effects early (window closed, moved, ...).
-fn killWindowEffects(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callconv(.C) void {
+fn killWindowEffects(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) callconv(.c) void {
     const actor: *c.ClutterActor = @ptrCast(@alignCast(window_actor));
     if (c.g_object_get_data(@ptrCast(@alignCast(actor)), effect_key) == null) return;
     c.clutter_actor_remove_all_transitions(actor);
@@ -673,7 +673,7 @@ fn killWindowEffects(plugin: ?*c.MetaPlugin, window_actor: ?*c.MetaWindowActor) 
 
 /// CALI_DEBUG_MINIMIZE=<seconds>: minimize the focused window, restore it two
 /// seconds later, then close it two seconds after that.
-fn debugMinimize(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugMinimize(_: c.gpointer) callconv(.c) c.gboolean {
     const d = display orelse return 0;
     debug_window = c.meta_display_get_focus_window(d);
     if (debug_window) |w| c.meta_window_minimize(w);
@@ -683,13 +683,13 @@ fn debugMinimize(_: c.gpointer) callconv(.C) c.gboolean {
 
 var debug_window: ?*c.MetaWindow = null;
 
-fn debugUnminimize(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugUnminimize(_: c.gpointer) callconv(.c) c.gboolean {
     if (debug_window) |w| c.meta_window_unminimize(w);
     _ = c.g_timeout_add_seconds(2, &debugClose, null);
     return 0;
 }
 
-fn debugClose(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugClose(_: c.gpointer) callconv(.c) c.gboolean {
     const d = display orelse return 0;
     if (debug_window) |w| c.meta_window_delete(w, c.meta_display_get_current_time_roundtrip(d));
     return 0;

@@ -49,17 +49,17 @@ pub fn init(display: ?*c.MetaDisplay) void {
     plugin.connect(display, "accelerator-activated", &onAccelerator, null);
 }
 
-fn onAppeared(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: c.gpointer) callconv(.C) void {
+fn onAppeared(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: c.gpointer) callconv(.c) void {
     bus.call(dest, path, iface, "GetAll", null, &onGetAll, null);
 }
 
-fn onGetAll(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.C) void {
+fn onGetAll(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.c) void {
     const reply = bus.finish(result) orelse return;
     defer c.g_variant_unref(reply);
     update(reply);
 }
 
-fn onChanged(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, params: ?*c.GVariant, _: c.gpointer) callconv(.C) void {
+fn onChanged(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, params: ?*c.GVariant, _: c.gpointer) callconv(.c) void {
     update(params);
 }
 
@@ -111,7 +111,7 @@ pub fn setBluetoothEnabled(on: bool) void {
     bus.call(dest, path, iface, "SetBluetoothEnabled", c.g_variant_new("(b)", @as(c.gboolean, @intFromBool(on))), null, null);
 }
 
-fn onAccelerator(_: ?*c.MetaDisplay, action: c_uint, _: ?*c.ClutterInputDevice, _: c_uint, _: c.gpointer) callconv(.C) void {
+fn onAccelerator(_: ?*c.MetaDisplay, action: c_uint, _: ?*c.ClutterInputDevice, _: c_uint, _: c.gpointer) callconv(.c) void {
     for (actions, 0..) |a, i| {
         if (a == 0 or a != action) continue;
         switch (accelerators[i].key) {
@@ -132,7 +132,7 @@ fn replyDouble(result: ?*c.GAsyncResult) ?f32 {
     return @floatCast(d);
 }
 
-fn onVolumeReply(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.C) void {
+fn onVolumeReply(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.c) void {
     const level = replyDouble(result) orelse return;
     if (level < 0) return;
     current.volume = level;
@@ -140,7 +140,7 @@ fn onVolumeReply(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callco
     osd.show(c.cali_shell_volume_icon(level, false), level);
 }
 
-fn onMuteReply(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.C) void {
+fn onMuteReply(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.c) void {
     const reply = bus.finish(result) orelse return;
     defer c.g_variant_unref(reply);
     var muted: c.gboolean = 0;
@@ -150,7 +150,7 @@ fn onMuteReply(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv
     osd.show(c.cali_shell_volume_icon(level, current.muted), if (current.muted) 0 else level);
 }
 
-fn onBrightnessReply(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.C) void {
+fn onBrightnessReply(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.c) void {
     const level = replyDouble(result) orelse return;
     if (level < 0) return; // no backlight (desktop monitor)
     current.brightness = level;
@@ -177,7 +177,7 @@ pub fn fetchWifi() void {
     bus.call(dest, path, iface, "ListWifiNetworks", null, &onWifiList, null);
 }
 
-fn onWifiList(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.C) void {
+fn onWifiList(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.c) void {
     const reply = bus.finish(result) orelse return;
     defer c.g_variant_unref(reply);
     var iter: ?*c.GVariantIter = null;
@@ -202,7 +202,7 @@ pub fn fetchBluetooth() void {
     bus.call(dest, path, iface, "ListBluetoothDevices", null, &onDeviceList, null);
 }
 
-fn onDeviceList(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.C) void {
+fn onDeviceList(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.c) void {
     const reply = bus.finish(result) orelse return;
     defer c.g_variant_unref(reply);
     var iter: ?*c.GVariantIter = null;
@@ -231,7 +231,7 @@ pub fn setDeviceConnected(dev_path: [*:0]const u8, on: bool) void {
 }
 
 /// After connecting something, re-read the list it came from.
-fn onChangedReply(_: ?*c.GObject, result: ?*c.GAsyncResult, which: c.gpointer) callconv(.C) void {
+fn onChangedReply(_: ?*c.GObject, result: ?*c.GAsyncResult, which: c.gpointer) callconv(.c) void {
     if (bus.finish(result)) |reply| c.g_variant_unref(reply);
     if (@intFromPtr(which) == 1) fetchWifi() else fetchBluetooth();
 }

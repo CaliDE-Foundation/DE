@@ -255,16 +255,16 @@ pub fn closePopup() void {
     if (on_close) |f| f();
 }
 
-fn swallowClick(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn swallowClick(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     return 1;
 }
 
-fn onPopupOutside(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onPopupOutside(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     closePopup();
     return 1;
 }
 
-fn onPopupKey(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onPopupKey(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     const key = c.clutter_event_get_key_symbol(event);
     const shift = (c.clutter_event_get_state(event) & c.CLUTTER_SHIFT_MASK) != 0;
     switch (key) {
@@ -449,19 +449,19 @@ pub fn menu(x: f32, y: f32, labels: []const [*:0]const u8, callback: MenuCallbac
     openPopup(card, null);
 }
 
-fn onMenuRow(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.C) c.gboolean {
+fn onMenuRow(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.c) c.gboolean {
     const cb = menu_callback;
     closePopup();
     if (cb) |f| f(@intFromPtr(data) - 1);
     return 1;
 }
 
-fn onMenuEnter(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.C) c.gboolean {
+fn onMenuEnter(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.c) c.gboolean {
     c.clutter_actor_set_opacity(@ptrCast(@alignCast(hover)), 255);
     return 0;
 }
 
-fn onMenuLeave(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.C) c.gboolean {
+fn onMenuLeave(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.c) c.gboolean {
     c.clutter_actor_set_opacity(@ptrCast(@alignCast(hover)), 0);
     return 0;
 }

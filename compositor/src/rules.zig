@@ -36,7 +36,7 @@ pub fn apply(window: ?*c.MetaWindow) i8 {
 
 const Pending = struct { window: *c.MetaWindow, actions: c.CaliRuleActions };
 
-fn applyLater(data: c.gpointer) callconv(.C) c.gboolean {
+fn applyLater(data: c.gpointer) callconv(.c) c.gboolean {
     const pending: *Pending = @ptrCast(@alignCast(data));
     defer std.heap.c_allocator.destroy(pending);
     const w = pending.window;

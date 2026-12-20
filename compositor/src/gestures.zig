@@ -22,7 +22,7 @@ pub fn init(d: ?*c.MetaDisplay, stage: ?*c.ClutterActor) void {
     plugin.connect(stage, "captured-event", &onEvent, null);
 }
 
-fn onEvent(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onEvent(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     if (c.clutter_event_type(event) != c.CLUTTER_TOUCHPAD_SWIPE) return 0;
     if (!config.gestures) return 0;
     if (c.clutter_event_get_touchpad_gesture_finger_count(event) != config.gesture_fingers) return 0;

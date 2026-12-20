@@ -23,7 +23,20 @@ let
     # Sookie has its own derivation; do not copy it into every Rust/Go build.
     filter = file: type: baseNameOf file != "sookie";
   };
-  sookie = pkgs.mutter.overrideAttrs (old: {
+  # Sookie 51 needs GNOME 51's settings schemas (>= 51.rc); older nixpkgs
+  # (such as the one Abora pins) still has 50.x. Use 51.0 for CaliDE only, and
+  # the same schemas at runtime (cali-session's XDG_DATA_DIRS below).
+  gsettingsSchemas =
+    if lib.versionAtLeast pkgs.gsettings-desktop-schemas.version "51"
+    then pkgs.gsettings-desktop-schemas
+    else pkgs.gsettings-desktop-schemas.overrideAttrs (_: rec {
+      version = "51.0";
+      src = pkgs.fetchurl {
+        url = "mirror://gnome/sources/gsettings-desktop-schemas/51/gsettings-desktop-schemas-${version}.tar.xz";
+        hash = "sha256-HiQZpfIdJsMksorhwA4p6Rdei1lv/zhaBMIXKzZlIiY=";
+      };
+    });
+  sookie = (pkgs.mutter.override { gsettings-desktop-schemas = gsettingsSchemas; }).overrideAttrs (old: {
     pname = "sookie";
     version = "51.1";
     src = clean sookieSrc;
@@ -35,6 +48,11 @@ let
       "-Dudev_dir=${placeholder "out"}/lib/udev"
       "-Dxwayland_path=${lib.getExe pkgs.xwayland}"
     ];
+    # Other Mutter inputs propagate the older schemas; make pkg-config find
+    # 51.0 first.
+    preConfigure = (old.preConfigure or "") + ''
+      export PKG_CONFIG_PATH="${gsettingsSchemas}/share/pkgconfig''${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+    '';
     postPatch = ''
       cp -r ${gvdbSrc} subprojects/gvdb
       chmod -R u+w subprojects/gvdb
@@ -93,10 +111,14 @@ let
     pname = "calide";
     version = "0.1.0";
     inherit src;
-    nativeBuildInputs = [ pkgs.zig_0_13 pkgs.pkg-config pkgs.makeWrapper pkgs.glib ];
-    buildInputs = [ sookie pkgs.at-spi2-core pkgs.pam ];
+    nativeBuildInputs = [ pkgs.zig_0_15 pkgs.pkg-config pkgs.makeWrapper pkgs.glib ];
+    # libsookie-52.pc requires Sookie's own build inputs (pango, cairo, ...)
+    # and the 51.x schemas, so the compositor build gets the same set.
+    buildInputs = [ gsettingsSchemas sookie pkgs.at-spi2-core pkgs.pam ]
+      ++ sookie.buildInputs ++ (sookie.propagatedBuildInputs or [ ]);
     dontConfigure = true;
     buildPhase = ''
+      export PKG_CONFIG_PATH="${gsettingsSchemas}/share/pkgconfig:$PKG_CONFIG_PATH"
       export ZIG_GLOBAL_CACHE_DIR=$TMPDIR/zig-global ZIG_LOCAL_CACHE_DIR=$TMPDIR/zig-local
       cd compositor
       zig build -Dcpu=baseline -Doptimize=ReleaseSafe -Dsookie=true \
@@ -114,7 +136,7 @@ let
       glib-compile-schemas $out/share/glib-2.0/schemas
       wrapProgram $out/bin/cali-session \
         --prefix PATH : $out/bin:${lib.makeBinPath [ pkgs.dbus pkgs.systemd ]} \
-        --prefix XDG_DATA_DIRS : $out/share/gsettings-schemas/$name:$out/share:${sookie}/share:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name} \
+        --prefix XDG_DATA_DIRS : $out/share/gsettings-schemas/$name:$out/share:${sookie}/share:${gsettingsSchemas}/share/gsettings-schemas/${gsettingsSchemas.name} \
         --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ pkgs.pam ]}
     '';
     passthru = { providedSessions = [ "cali" ]; inherit sookie services settings; };
