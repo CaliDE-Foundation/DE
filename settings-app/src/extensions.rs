@@ -52,7 +52,7 @@ struct Ext {
 fn proxy() -> Option<gio::DBusProxy> {
     gio::DBusProxy::for_bus_sync(
         gio::BusType::Session,
-        gio::DBusProxyFlags::DO_NOT_AUTO_START,
+        gio::DBusProxyFlags::NONE,
         None,
         "org.calide.Extensions",
         "/org/calide/Extensions",
@@ -95,7 +95,7 @@ pub fn page() -> gtk::Widget {
         let status = adw::StatusPage::builder()
             .icon_name("application-x-addon-symbolic")
             .title("Extensions Aren't Available")
-            .description("The extension service (cali-extd) isn't running. Log out and back in to start it.")
+            .description("The extension manager could not be started. Check that cali-extd is installed and D-Bus activation is available.")
             .build();
         toasts.set_child(Some(&status));
         return toasts.upcast();

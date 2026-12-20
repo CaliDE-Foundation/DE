@@ -1,0 +1,78 @@
+name: Debian packages
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "packaging/debian/**"
+      - "packaging/nix/**"
+      - "packaging/arch/**"
+      - "sookie"
+      - "shell/**"
+      - "compositor/**"
+      - "services/**"
+      - "settings-app/**"
+      - "scripts/cali-session"
+      - ".github/workflows/debian.yml"
+  push:
+    branches: [main]
+    paths:
+      - "packaging/debian/**"
+      - "sookie"
+      - "shell/**"
+      - "compositor/**"
+      - "services/**"
+      - "settings-app/**"
+      - "scripts/cali-session"
+      - ".github/workflows/debian.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: Build on Debian unstable
+    runs-on: ubuntu-latest
+    container: debian:unstable
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Install package tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential devscripts dpkg-dev equivs fakeroot git ca-certificates
+
+      - name: Build Sookie
+        working-directory: sookie
+        run: |
+          cp -a ../packaging/debian/sookie/debian ./debian
+          mk-build-deps --install --remove \
+            --tool "apt-get -y --no-install-recommends" debian/control
+          dpkg-buildpackage -b -uc -us
+
+      - name: Install Sookie package
+        run: |
+          apt-get install -y ./sookie_*_amd64.deb
+
+      - name: Build CaliDE
+        run: |
+          cp -a packaging/debian/calide/debian ./debian
+          mk-build-deps --install --remove \
+            --tool "apt-get -y --no-install-recommends" debian/control
+          dpkg-buildpackage -b -uc -us
+
+      - name: Inspect built packages
+        run: |
+          dpkg-deb --info sookie_*_amd64.deb
+          dpkg-deb --info calide_*_amd64.deb
+          dpkg-deb --contents calide_*_amd64.deb | grep -E 'cali-session|wayland-sessions/cali.desktop|cali-session.target'
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: debian-packages
+          path: "*_amd64.deb"
+          retention-days: 14

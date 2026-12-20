@@ -19,13 +19,22 @@ pub const MAX_SIDE: u32 = 4096;
 
 /// Loads a PNG or JPEG as premultiplied RGBA: (width, height, pixels).
 pub fn load(path: &std::path::Path) -> Option<(u32, u32, Vec<u8>)> {
+    load_scaled(path, MAX_SIDE)
+}
+
+/// Loads an image for a UI preview, retaining only the requested resolution.
+/// `max_side` is capped at the wallpaper limit; zero is invalid.
+pub fn load_scaled(path: &std::path::Path, max_side: u32) -> Option<(u32, u32, Vec<u8>)> {
+    if max_side == 0 {
+        return None;
+    }
     let data = std::fs::read(path).ok()?;
     let image = if data.starts_with(b"\x89PNG") {
         tiny_skia::Pixmap::decode_png(&data).ok()?
     } else {
         decode_jpeg(&data)?
     };
-    let image = shrink(image, MAX_SIDE);
+    let image = shrink(image, max_side.min(MAX_SIDE));
     Some((image.width(), image.height(), image.take()))
 }
 
@@ -83,6 +92,10 @@ mod tests {
         let (w, h, px) = load(&path).unwrap();
         assert_eq!((w, h), (4096, 81));
         assert_eq!(&px[0..4], &[10, 20, 30, 255]);
+        let (w, h, px) = load_scaled(&path, 128).unwrap();
+        assert_eq!((w, h), (128, 2));
+        assert_eq!(px.len(), 128 * 2 * 4);
+        assert!(load_scaled(&path, 0).is_none());
         let _ = std::fs::remove_file(path);
         assert!(load(std::path::Path::new("/nonexistent.jpg")).is_none());
     }

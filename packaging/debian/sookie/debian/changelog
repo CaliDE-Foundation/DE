@@ -1,0 +1,5 @@
+sookie (51.1-1) unstable; urgency=medium
+
+  * Initial native package, coexisting with Mutter's shared files.
+
+ -- CaliDE Foundation <packages@calide.invalid>  Sat, 19 Dec 2026 12:00:00 +0000

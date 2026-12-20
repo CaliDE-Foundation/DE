@@ -126,14 +126,23 @@ const polkit_agents = [_][*:0]const u8{
 };
 
 fn startPolkitAgent() void {
+    // NixOS and custom prefixes need not expose agents below /usr.
+    if (c.g_getenv("CALI_POLKIT_AGENT")) |agent| {
+        if (spawnPolkitAgent(agent)) return;
+        std.log.warn("session: CALI_POLKIT_AGENT is not an executable path", .{});
+    }
     for (polkit_agents) |agent| {
-        if (c.g_file_test(agent, c.G_FILE_TEST_IS_EXECUTABLE) == 0) continue;
-        var argv = [_:null]?[*:0]u8{ @constCast(agent), null };
-        _ = c.g_spawn_async(null, @ptrCast(&argv), null, @intCast(c.G_SPAWN_DEFAULT), null, null, null, null);
-        std.log.info("session: polkit agent {s}", .{agent});
-        return;
+        if (spawnPolkitAgent(agent)) return;
     }
     std.log.warn("session: no polkit agent installed; admin prompts won't appear", .{});
+}
+
+fn spawnPolkitAgent(agent: [*:0]const u8) bool {
+    if (c.g_file_test(agent, c.G_FILE_TEST_IS_EXECUTABLE) == 0) return false;
+    var argv = [_:null]?[*:0]u8{ @constCast(agent), null };
+    if (c.g_spawn_async(null, @ptrCast(&argv), null, @intCast(c.G_SPAWN_DEFAULT), null, null, null, null) == 0) return false;
+    std.log.info("session: polkit agent {s}", .{agent});
+    return true;
 }
 
 /// XDG autostart: ~/.config/autostart first (it overrides files of the same

@@ -4,6 +4,7 @@
 set -euo pipefail
 
 ZIG_VERSION=0.13.0
+ZIG_SHA256=d45312e61ebcc48032b77bc4cf7fd6915c11fa16e4aad116b66c9468211230ea
 
 # mutter-devel pulls in the development files for every library Sookie links
 # against (GLib, Clutter's deps, Wayland, libinput, ...). Sookie replaces
@@ -14,12 +15,18 @@ dnf install -y --setopt=install_weak_deps=False \
   make curl tar xz git findutils \
   dbus-daemon dbus-tools
 
-if [ ! -x /opt/zig/zig ]; then
-  curl -fL --retry 3 -o /tmp/zig.tar.xz \
+if [ "$(/opt/zig/zig version 2>/dev/null || true)" != "$ZIG_VERSION" ]; then
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  archive="$tmp/zig-linux-x86_64-${ZIG_VERSION}.tar.xz"
+  curl -fL --retry 3 -o "$archive" \
     "https://ziglang.org/download/${ZIG_VERSION}/zig-linux-x86_64-${ZIG_VERSION}.tar.xz"
-  mkdir -p /opt/zig
-  tar -C /opt/zig --strip-components=1 -xJf /tmp/zig.tar.xz
-  rm /tmp/zig.tar.xz
+  printf '%s  %s\n' "$ZIG_SHA256" "$archive" | sha256sum -c -
+  tar -C "$tmp" -xJf "$archive"
+  rm -rf /opt/zig
+  mv "$tmp/zig-linux-x86_64-${ZIG_VERSION}" /opt/zig
+  trap - EXIT
+  rm -rf "$tmp"
 fi
 ln -sf /opt/zig/zig /usr/local/bin/zig
 

@@ -73,6 +73,7 @@ const RTLD_NOW: c_int = 2;
 
 extern "C" {
     fn dlopen(file: *const c_char, mode: c_int) -> *mut c_void;
+    fn dlclose(handle: *mut c_void) -> c_int;
     fn dlsym(handle: *mut c_void, name: *const c_char) -> *mut c_void;
     fn calloc(n: usize, size: usize) -> *mut c_void;
     fn strdup(s: *const c_char) -> *mut c_char;
@@ -107,6 +108,14 @@ extern "C" fn converse(n: c_int, msgs: *mut *const PamMessage, out: *mut *mut Pa
 type PamStart = unsafe extern "C" fn(*const c_char, *const c_char, *const PamConv, *mut *mut c_void) -> c_int;
 type PamHandleFn = unsafe extern "C" fn(*mut c_void, c_int) -> c_int;
 
+// Balance dlopen even when symbol lookup or authentication fails.
+struct PamLibrary(*mut c_void);
+impl Drop for PamLibrary {
+    fn drop(&mut self) {
+        unsafe { dlclose(self.0); }
+    }
+}
+
 pub fn authenticate(service: &str, user: &str, password: &str) -> bool {
     let (Ok(service), Ok(user_c), Ok(pass_c)) = (CString::new(service), CString::new(user), CString::new(password)) else {
         return false;
@@ -116,6 +125,7 @@ pub fn authenticate(service: &str, user: &str, password: &str) -> bool {
         if lib.is_null() {
             return false;
         }
+        let _library = PamLibrary(lib);
         let sym = |name: &std::ffi::CStr| dlsym(lib, name.as_ptr());
         let (start, auth, acct, end) = (sym(c"pam_start"), sym(c"pam_authenticate"), sym(c"pam_acct_mgmt"), sym(c"pam_end"));
         if start.is_null() || auth.is_null() || acct.is_null() || end.is_null() {

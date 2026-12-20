@@ -127,7 +127,9 @@ pub fn init(s: ?*c.ClutterActor) void {
 fn onBusAcquired(conn: ?*c.GDBusConnection, _: [*c]const u8, _: c.gpointer) callconv(.C) void {
     connection = conn;
     @import("panelitems.zig").register(conn);
-    @import("bus.zig").spawnSibling("cali-extd");
+    // The extension manager is a D-Bus-activated service. Only keep it
+    // resident at login when this user has enabled extensions.
+    @import("bus.zig").spawnSiblingArg("cali-extd", "--start-if-enabled");
     var err: ?*c.GError = null;
     const node = c.g_dbus_node_info_new_for_xml(introspection, @ptrCast(&err)) orelse {
         if (err) |e| c.g_error_free(e);

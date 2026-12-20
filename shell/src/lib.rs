@@ -396,11 +396,21 @@ pub unsafe extern "C" fn cali_shell_wallpaper_gradient(name: *const c_char, top:
 /// `path` must be a C string; `width`/`height` must be writable.
 #[no_mangle]
 pub unsafe extern "C" fn cali_shell_load_image(path: *const c_char, width: *mut u32, height: *mut u32) -> *mut u8 {
+    unsafe { cali_shell_load_image_scaled(path, wallpaper::MAX_SIDE, width, height) }
+}
+
+/// Loads a PNG/JPEG preview with its largest side at most `max_side`.
+/// Free the returned pixels with `cali_shell_free_image`.
+///
+/// # Safety
+/// Same pointer requirements as `cali_shell_load_image`.
+#[no_mangle]
+pub unsafe extern "C" fn cali_shell_load_image_scaled(path: *const c_char, max_side: u32, width: *mut u32, height: *mut u32) -> *mut u8 {
     if path.is_null() || width.is_null() || height.is_null() {
         return std::ptr::null_mut();
     }
     let path = unsafe { CStr::from_ptr(path) }.to_string_lossy().into_owned();
-    let Some((w, h, pixels)) = wallpaper::load(std::path::Path::new(&path)) else {
+    let Some((w, h, pixels)) = wallpaper::load_scaled(std::path::Path::new(&path), max_side) else {
         return std::ptr::null_mut();
     };
     unsafe {

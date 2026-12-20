@@ -376,9 +376,31 @@ func download(url string) (string, error) {
 }
 
 func main() {
+	startIfEnabled := len(os.Args) == 2 && os.Args[1] == "--start-if-enabled"
+	if len(os.Args) > 2 || (len(os.Args) == 2 && !startIfEnabled) {
+		log.Fatalf("usage: cali-extd [--start-if-enabled]")
+	}
 	cfgDir, err := config.Dir()
 	if err != nil {
 		log.Fatalf("cali-extd: %v", err)
+	}
+	stateFile := filepath.Join(cfgDir, "extensions.json")
+	state := extensions.ReadState(stateFile)
+	if startIfEnabled && !state.HasEnabled() {
+		return
+	}
+	if startIfEnabled {
+		conn, err := dbus.ConnectSessionBus()
+		if err != nil {
+			log.Fatalf("cali-extd: session bus: %v", err)
+		}
+		var items string
+		err = conn.Object(busName, path).Call(iface+".List", 0).Store(&items)
+		_ = conn.Close()
+		if err == nil {
+			return
+		}
+		log.Printf("cali-extd: D-Bus activation failed; starting directly: %v", err)
 	}
 	conn, err := dbus.ConnectSessionBus()
 	if err != nil {
@@ -387,9 +409,9 @@ func main() {
 	defer conn.Close()
 
 	user, all := dataDirs()
-	s := &server{conn: conn, userDir: user, dirs: all, stateFile: filepath.Join(cfgDir, "extensions.json"),
+	s := &server{conn: conn, userDir: user, dirs: all, stateFile: stateFile,
 		runs: map[string]*run{}, errors: map[string]string{}}
-	s.state = extensions.ReadState(s.stateFile)
+	s.state = state
 
 	if err := conn.Export(s, path, iface); err != nil {
 		log.Fatalf("cali-extd: export: %v", err)
@@ -398,8 +420,12 @@ func main() {
 		log.Fatalf("cali-extd: export introspection: %v", err)
 	}
 	reply, err := conn.RequestName(busName, dbus.NameFlagDoNotQueue)
-	if err != nil || reply != dbus.RequestNameReplyPrimaryOwner {
-		log.Fatalf("cali-extd: %s is taken (already running?)", busName)
+	if err != nil {
+		log.Fatalf("cali-extd: requesting %s: %v", busName, err)
+	}
+	if reply != dbus.RequestNameReplyPrimaryOwner {
+		log.Printf("cali-extd: %s already has an owner", busName)
+		return
 	}
 
 	// Start the extensions that are on, once the shell's panel API is up.

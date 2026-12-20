@@ -41,6 +41,8 @@ make install PREFIX=%{_prefix} SYSCONFDIR=%{_sysconfdir} DESTDIR=%{buildroot}
 %{_datadir}/glib-2.0/schemas/10_calide.gschema.override
 %{_datadir}/xdg-desktop-portal/cali-portals.conf
 %{_userunitdir}/cali-session.target
+%{_userunitdir}/cali-extd.service
+%{_datadir}/dbus-1/services/org.calide.Extensions.service
 %{_datadir}/applications/org.calide.Settings.desktop
 %{_datadir}/icons/hicolor/scalable/apps/org.calide.Settings.svg
 %{_datadir}/cali/

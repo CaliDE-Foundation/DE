@@ -66,6 +66,10 @@ const map_start_scale = 0.94;
 
 var display: ?*c.MetaDisplay = null;
 var background_group: ?*c.ClutterActor = null;
+// Weak pointer: actors own the background, including its per-monitor GPU
+// caches. Desktop, overview and lock actors share those caches without
+// sharing actors (which would also share culling state).
+var shared_background: ?*c.MetaBackground = null;
 var panel: ?*c.ClutterActor = null;
 var clock: ?*c.ClutterActor = null;
 /// A plain actor over the clock that takes its clicks (opens the calendar).
@@ -187,6 +191,24 @@ fn onMonitorsChanged(_: ?*c.MetaMonitorManager, _: c.gpointer) callconv(.C) void
 pub fn fillBackground(group: *c.ClutterActor) void {
     const d = display orelse return;
 
+    const background = if (shared_background) |existing| blk: {
+        _ = c.g_object_ref(existing);
+        break :blk existing;
+    } else blk: {
+        const created = c.meta_background_new(d);
+        shared_background = created;
+        c.g_object_add_weak_pointer(@ptrCast(created), @ptrCast(&shared_background));
+        break :blk created;
+    };
+    defer c.g_object_unref(background);
+    const color_state = c.clutter_context_get_default_color_state(c.clutter_actor_get_context(group));
+    c.meta_background_set_texture(background, wallpaper_texture, @intCast(wallpaper_style), color_state);
+    if (wallpaper_texture == null) {
+        var top = wallpaper_top;
+        var bottom = wallpaper_bottom;
+        c.meta_background_set_gradient(background, @intCast(c.G_DESKTOP_BACKGROUND_SHADING_VERTICAL), &top, &bottom);
+    }
+
     c.clutter_actor_destroy_all_children(group);
     const n = c.meta_display_get_n_monitors(d);
     var i: c_int = 0;
@@ -198,19 +220,8 @@ pub fn fillBackground(group: *c.ClutterActor) void {
         c.clutter_actor_set_position(actor, @floatFromInt(rect.x), @floatFromInt(rect.y));
         c.clutter_actor_set_size(actor, @floatFromInt(rect.width), @floatFromInt(rect.height));
 
-        const background = c.meta_background_new(d);
-        if (wallpaper_texture) |texture| {
-            const color_state = c.clutter_context_get_default_color_state(c.clutter_actor_get_context(group));
-            c.meta_background_set_texture(background, texture, @intCast(wallpaper_style), color_state);
-        } else {
-            var top = wallpaper_top;
-            var bottom = wallpaper_bottom;
-            c.meta_background_set_gradient(background, @intCast(c.G_DESKTOP_BACKGROUND_SHADING_VERTICAL), &top, &bottom);
-        }
-
         const content: *c.MetaBackgroundContent = @ptrCast(@alignCast(c.clutter_actor_get_content(actor)));
         c.meta_background_content_set_background(content, background);
-        c.g_object_unref(background);
 
         c.clutter_actor_add_child(group, actor);
     }

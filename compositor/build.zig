@@ -37,6 +37,9 @@ pub fn build(b: *std.Build) void {
     if (with_sookie) {
         // Found through pkg-config (libsookie-52.pc). Run `make sookie-fetch`
         // to get a prebuilt Sookie, or install one system-wide.
+        if (b.option([]const u8, "sookie-lib-dir", "Runtime library directory for a native Sookie build")) |lib_dir| {
+            exe.addRPath(.{ .cwd_relative = lib_dir });
+        }
         exe.linkSystemLibrary2("libsookie-52", .{ .use_pkg_config = .force });
         exe.linkSystemLibrary2("atk-bridge-2.0", .{ .use_pkg_config = .force });
     }

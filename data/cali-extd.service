@@ -1,0 +1,9 @@
+[Unit]
+Description=Cali Extension Manager
+PartOf=cali-session.target
+After=cali-session.target
+
+[Service]
+Type=dbus
+BusName=org.calide.Extensions
+ExecStart=/usr/bin/cali-extd

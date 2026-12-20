@@ -84,7 +84,13 @@ func TestSettingsAndState(t *testing.T) {
 
 	path := filepath.Join(t.TempDir(), "extensions.json")
 	st := ReadState(path)
+	if st.HasEnabled() {
+		t.Fatal("missing state should not keep the extension daemon resident")
+	}
 	st.SetEnabled("cpu-monitor", true)
+	if !st.HasEnabled() {
+		t.Fatal("enabled extension should request the daemon at login")
+	}
 	st.SetEnabled("other", true)
 	st.SetEnabled("other", false)
 	if err := st.Save(path); err != nil {

@@ -484,7 +484,9 @@ pub fn isSecondary(event: ?*c.ClutterEvent) bool {
 pub fn image(path: [*:0]const u8, size: f32) *c.ClutterActor {
     var w: c_uint = 0;
     var h: c_uint = 0;
-    if (c.cali_shell_load_image(path, &w, &h)) |pixels| {
+    if (!(size > 0 and size < 8192)) return withContent(0, 0, null);
+    const max_side: c_uint = @intFromFloat(@ceil(size * render_scale));
+    if (c.cali_shell_load_image_scaled(path, max_side, &w, &h)) |pixels| {
         defer c.cali_shell_free_image(pixels, @as(usize, w) * h * 4);
         const actor = withContent(size, size, contentFromPixels(@intCast(w), @intCast(h), pixels));
         c.clutter_actor_set_content_gravity(actor, @intCast(c.CLUTTER_CONTENT_GRAVITY_RESIZE_ASPECT));

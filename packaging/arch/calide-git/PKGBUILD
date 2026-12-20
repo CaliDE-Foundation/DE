@@ -16,7 +16,7 @@ optdepends=('networkmanager: Wi-Fi and network status'
             'orca: screen reader'
             'mate-polkit: password prompts for admin tasks'
             'python-gobject: the bundled CPU Monitor extension')
-makedepends=(git rust go)
+makedepends=(git rust go python)
 provides=(calide)
 conflicts=(calide)
 source=("git+https://github.com/CaliDE-Foundation/DE.git"
