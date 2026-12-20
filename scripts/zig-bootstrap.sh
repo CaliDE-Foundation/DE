@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Use Zig 0.13.0 without changing the host's package state.
+# Use Zig 0.15.2 without changing the host's package state.
 set -euo pipefail
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-version=0.13.0
-archive="zig-linux-x86_64-${version}.tar.xz"
+version=0.15.2
+archive="zig-x86_64-linux-${version}.tar.xz"
 url="https://ziglang.org/download/${version}/${archive}"
-sha256=d45312e61ebcc48032b77bc4cf7fd6915c11fa16e4aad116b66c9468211230ea
+sha256=02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239
 
 if command -v zig >/dev/null 2>&1; then
   found=$(zig version 2>/dev/null || true)
@@ -40,6 +40,6 @@ printf 'zig-bootstrap: downloading Zig %s into out/tools\n' "$version" >&2
 curl -fL --retry 3 -o "$tmp/$archive" "$url"
 printf '%s  %s\n' "$sha256" "$tmp/$archive" | sha256sum -c -
 tar -C "$tmp" -xJf "$tmp/$archive"
-mv "$tmp/zig-linux-x86_64-${version}" "$zig_dir"
+mv "$tmp/zig-x86_64-linux-${version}" "$zig_dir"
 "$zig_dir/zig" version
 printf '%s\n' "$zig_dir"

@@ -2,7 +2,7 @@
 JOBS  ?= 2
 NICE  ?= nice -n 19
 OUT   := out/bin
-ZIG_TOOLS := $(CURDIR)/out/tools/zig-0.13.0
+ZIG_TOOLS := $(CURDIR)/out/tools/zig-0.15.2
 export PATH := $(ZIG_TOOLS):$(PATH)
 
 # Prebuilt Sookie, published by Sookie's CI for every green build of main.

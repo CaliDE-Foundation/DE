@@ -33,7 +33,7 @@ def main():
             failures.append(f"missing build tool: {tool}")
     if args.docs and not (shutil.which("rst2man") or shutil.which("rst2man.py")):
         failures.append("missing build tool: rst2man (python-docutils)")
-    for tool, minimum, exact in (("zig", (0, 13, 0), True), ("meson", (1, 5, 0), False), ("rustc", (1, 82, 0), False)):
+    for tool, minimum, exact in (("zig", (0, 15, 2), True), ("meson", (1, 5, 0), False), ("rustc", (1, 82, 0), False)):
         if not shutil.which(tool):
             continue
         flag = "version" if tool == "zig" else "--version"

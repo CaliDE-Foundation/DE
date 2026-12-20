@@ -1,6 +1,6 @@
 # Cali desktop for Fedora, built from a source tarball of this repository
 # (git archive --prefix=calide/ -o calide.tar.gz HEAD). Needs the sookie
-# package (Sookie's packaging/fedora/sookie.spec) and Zig 0.13 on PATH at
+# package (Sookie's packaging/fedora/sookie.spec) and Zig 0.15.2 on PATH at
 # build time; scripts/fedora-deps.sh installs Zig. The build fetches crates
 # and Go modules, so build with network access (rpmbuild, not mock).
 %global debug_package %{nil}

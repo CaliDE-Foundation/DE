@@ -17,7 +17,7 @@ A GNOME-inspired Linux desktop environment with its own identity, inspired by CO
 ```sh
 git clone --recurse-submodules https://github.com/CaliDE-Foundation/DE
 cd DE
-make            # builds the compositor, bootstrapping Zig 0.13 into out/tools if needed
+make            # builds the compositor, bootstrapping Zig 0.15.2 into out/tools if needed
 make devkit     # run Cali in a window (podman)
 ```
 

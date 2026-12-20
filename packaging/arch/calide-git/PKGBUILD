@@ -1,5 +1,5 @@
 # Maintainer: CaliDE Foundation
-# Cali builds with Zig 0.13 exactly (newer Zig changed its build API), so
+# Cali builds with Zig 0.15.2 exactly (newer Zig changed its build API), so
 # this fetches that Zig for the build instead of using Arch's.
 pkgname=calide-git
 pkgver=r0
@@ -20,9 +20,9 @@ makedepends=(git rust go python)
 provides=(calide)
 conflicts=(calide)
 source=("git+https://github.com/CaliDE-Foundation/DE.git"
-        "https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz")
+        "https://ziglang.org/download/0.15.2/zig-x86_64-linux-0.15.2.tar.xz")
 sha256sums=(SKIP
-            d45312e61ebcc48032b77bc4cf7fd6915c11fa16e4aad116b66c9468211230ea)
+            02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239)
 
 pkgver() {
   cd DE
@@ -30,7 +30,7 @@ pkgver() {
 }
 
 build() {
-  export PATH="$srcdir/zig-linux-x86_64-0.13.0:$PATH"
+  export PATH="$srcdir/zig-x86_64-linux-0.15.2:$PATH"
   cd DE
   make NICE= JOBS="$(nproc)" compositor-sookie services settings-app
 }

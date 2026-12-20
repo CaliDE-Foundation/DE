@@ -203,7 +203,7 @@ class ZigBootstrapTests(unittest.TestCase):
     def test_uses_host_zig_when_exact_required_version_is_installed(self):
         with tempfile.TemporaryDirectory() as tmp:
             tool = Path(tmp) / "zig"
-            tool.write_text("#!/bin/sh\nprintf '0.13.0\\n'\n")
+            tool.write_text("#!/bin/sh\nprintf '0.15.2\\n'\n")
             tool.chmod(0o755)
             env = dict(os.environ, PATH=f"{tmp}:/usr/bin:/bin")
             result = subprocess.run(

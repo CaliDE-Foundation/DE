@@ -142,7 +142,7 @@ make native
 and embeds that private Sookie library path in the development compositor.
 It uses the system's pkg-config paths, including multiarch paths, instead
 of assuming Fedora's `/usr/lib64`. Meson remains the complete dependency
-check. The Make targets bootstrap verified Zig **0.13.0** into `out/tools`
+check. The Make targets bootstrap verified Zig **0.15.2** into `out/tools`
 when the host does not already have that exact version. Rust >=1.82
 is required by the shell. Both rst2man and rst2man.py tool names are accepted.
 
@@ -169,7 +169,7 @@ each `debian` directory into its source root (`sookie/` and the CaliDE root),
 provide the original source archives, prefetch Cargo and Meson subprojects,
 then run `dpkg-buildpackage -b -uc -us` in a clean chroot. Build and install
 Sookie before building Cali. The control files enforce recent native
-dependencies. The Cali recipe gets Zig 0.13.0 through the repository's
+dependencies. The Cali recipe gets Zig 0.15.2 through the repository's
 checksum-verified bootstrap, so it does not depend on an APT repository
 carrying that exact release. Replace the explicitly invalid staging
 maintainer address before publishing packages. These recipes have not been
@@ -189,7 +189,7 @@ nix-build packaging/nix -A calide
 ```
 
 The expression builds Rust, Go, Zig and Sookie separately, uses Cargo.lock,
-Zig 0.13, native Sookie libraries, a fixed gvdb revision and godbus v5.1.0.
+Zig 0.15.2, native Sookie libraries, a fixed gvdb revision and godbus v5.1.0.
 It uses recent nixpkgs libraries instead of host `/usr` libraries. For
 reproducible release builds, pin nixpkgs and supply fixed `gvdbSrc` and
 `godbusSrc` inputs from the parent flake. Initialize the Sookie submodule
@@ -236,7 +236,7 @@ Validation currently available:
   25 desktop profiles, including Cali, evaluates successfully in a temporary
   local Nix store. These are evaluations, not package builds.
 - Meson 1.12.1 and the native library requirements are available through
-  local tools. Zig 0.13 is not installed; the Make targets now fetch and
+  local tools. Zig 0.15.2 is not installed; the Make targets now fetch and
   checksum that exact version into `out/tools` when network access is
   available. Cargo workspace tests cannot resolve the uncached jpeg-decoder
   crate here.
