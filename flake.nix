@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     sookie = {
-      url = "github:CaliDE-Foundation/Sookie?ref=codex/sookie-shared-files";
+      url = "github:CaliDE-Foundation/Sookie?ref=codex/sookie-shared-files-20261220";
       flake = false;
     };
     gvdb = {
