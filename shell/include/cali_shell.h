@@ -123,6 +123,8 @@ int    cali_shell_auth_poll(void); /* -1 checking, 1 ok, 0 wrong, -2 idle */
 /* Wallpaper */
 bool           cali_shell_wallpaper_gradient(const char *name, unsigned int *top, unsigned int *bottom);
 unsigned char *cali_shell_load_image(const char *path, unsigned int *width, unsigned int *height);
+/* Bounded preview; same ownership and failure rules as load_image. */
+unsigned char *cali_shell_load_image_scaled(const char *path, unsigned int max_side, unsigned int *width, unsigned int *height);
 void           cali_shell_free_image(unsigned char *pixels, size_t len);
 
 /* Keyboard layouts, app folders */

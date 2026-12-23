@@ -207,7 +207,7 @@ fn collectApps() void {
 
 // ---- Input -------------------------------------------------------------------------------
 
-fn onAppClicked(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, data: c.gpointer) callconv(.C) c.gboolean {
+fn onAppClicked(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, data: c.gpointer) callconv(.c) c.gboolean {
     const index = @intFromPtr(data) - 1;
     if (index >= n_apps) return 1;
     const app = apps[index];
@@ -314,19 +314,19 @@ fn setPinned(id: [*:0]const u8, pin: bool) void {
     @import("settings.zig").set("dock-favorites", c.g_variant_builder_end(builder));
 }
 
-fn onShowApps(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onShowApps(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     overview.showApps();
     return 1;
 }
 
-fn onHover(actor: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onHover(actor: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     ui.ease(actor, 120, c.CLUTTER_EASE_OUT_QUAD);
     c.clutter_actor_set_scale(actor, 1.12, 1.12);
     c.clutter_actor_restore_easing_state(actor);
     return 0;
 }
 
-fn onUnhover(actor: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onUnhover(actor: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     ui.ease(actor, 120, c.CLUTTER_EASE_OUT_QUAD);
     c.clutter_actor_set_scale(actor, 1.0, 1.0);
     c.clutter_actor_restore_easing_state(actor);

@@ -121,7 +121,7 @@ fn refreshIcons() void {
     }
 }
 
-fn onStatusClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onStatusClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     if (popup == null) open() else close();
     return 1;
 }
@@ -131,7 +131,7 @@ pub fn toggle() void {
     if (popup == null) open() else close();
 }
 
-fn debugOpen(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugOpen(_: c.gpointer) callconv(.c) c.gboolean {
     if (popup == null) open();
     // CALI_DEBUG_PICKER=1 (Wi-Fi) or 2 (Bluetooth) opens that list too.
     if (std.posix.getenv("CALI_DEBUG_PICKER")) |value| {
@@ -324,7 +324,7 @@ fn levelAt(area: ?*c.ClutterActor, event: ?*c.ClutterEvent) f32 {
 
 var dragging = false;
 
-fn onSliderPress(area: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onSliderPress(area: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     dragging = true;
     const level = levelAt(area, event);
     drawSlider(level);
@@ -332,13 +332,13 @@ fn onSliderPress(area: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer)
     return 1;
 }
 
-fn onSliderMotion(area: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onSliderMotion(area: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     if (!dragging) return 0;
     drawSlider(levelAt(area, event));
     return 1;
 }
 
-fn onSliderRelease(area: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onSliderRelease(area: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     if (!dragging) return 1;
     dragging = false;
     const level = levelAt(area, event);
@@ -378,7 +378,7 @@ fn addToggle(parent: *c.ClutterActor, x: f32, y: f32, w: f32, label: [*:0]const 
     c.clutter_actor_add_child(parent, t);
 }
 
-fn onToggle(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.C) c.gboolean {
+fn onToggle(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.c) c.gboolean {
     switch (@intFromPtr(data)) {
         1 => status.setWifiEnabled(!status.current.wifi_enabled),
         2 => status.setBluetoothEnabled(!status.current.bluetooth_enabled),
@@ -394,7 +394,7 @@ fn onToggle(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv
 
 // ---- Wi-Fi / Bluetooth pickers ---------------------------------------------------------------
 
-fn onPickerArrow(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.C) c.gboolean {
+fn onPickerArrow(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.c) c.gboolean {
     const which = @intFromPtr(data);
     if (which == 1) status.fetchWifi() else status.fetchBluetooth();
     showPicker(which);
@@ -484,12 +484,12 @@ fn showPicker(which: usize) void {
     popup = p;
 }
 
-fn onPickerBack(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onPickerBack(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     open();
     return 1;
 }
 
-fn onPickerRow(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.C) c.gboolean {
+fn onPickerRow(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.c) c.gboolean {
     const i = @intFromPtr(data) - 1;
     if (picker == 1 and i < status.n_nets) {
         if (!status.nets[i].active) status.connectWifi(@ptrCast(&status.nets[i].ssid));
@@ -499,7 +499,7 @@ fn onPickerRow(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callc
     return 1;
 }
 
-fn onRowEnter(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.C) c.gboolean {
+fn onRowEnter(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.c) c.gboolean {
     const h: ?*c.ClutterActor = @ptrCast(@alignCast(hover));
     ui.ease(h, 100, c.CLUTTER_EASE_OUT_QUAD);
     c.clutter_actor_set_opacity(h, 255);
@@ -507,7 +507,7 @@ fn onRowEnter(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callc
     return 0;
 }
 
-fn onRowLeave(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.C) c.gboolean {
+fn onRowLeave(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.c) c.gboolean {
     const h: ?*c.ClutterActor = @ptrCast(@alignCast(hover));
     ui.ease(h, 100, c.CLUTTER_EASE_OUT_QUAD);
     c.clutter_actor_set_opacity(h, 0);
@@ -520,7 +520,7 @@ fn onRowLeave(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callc
 /// First click shows "…now?"; the confirmed row carries this offset.
 const confirmed_offset = 100;
 
-fn onRowClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.C) c.gboolean {
+fn onRowClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.c) c.gboolean {
     const action: c_int = @intCast(@as(isize, @bitCast(@intFromPtr(data))));
     if (action == confirm_cancel) {
         close();

@@ -1,0 +1,11 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+override_dh_auto_build:
+	make NICE= compositor-sookie services settings-app
+override_dh_auto_test:
+	make NICE= test
+override_dh_auto_install:
+	make install PREFIX=/usr DESTDIR=$(CURDIR)/debian/calide
+override_dh_auto_clean:
+	rm -rf out target compositor/.zig-cache compositor/zig-out

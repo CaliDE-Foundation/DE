@@ -371,6 +371,9 @@ type State struct {
 	Settings map[string]map[string]any `json:"settings"`
 }
 
+// HasEnabled reports whether the session needs the extension manager at login.
+func (st State) HasEnabled() bool { return len(st.Enabled) > 0 }
+
 // ReadState loads the state file (missing means nothing enabled).
 func ReadState(path string) State {
 	st := State{Settings: map[string]map[string]any{}}

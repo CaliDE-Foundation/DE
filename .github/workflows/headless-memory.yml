@@ -1,0 +1,67 @@
+name: Headless compositor memory
+
+on:
+  workflow_dispatch:
+    inputs:
+      samples:
+        description: Number of PSS samples
+        required: true
+        default: "15"
+        type: string
+      interval:
+        description: Seconds between samples
+        required: true
+        default: "2"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  memory:
+    name: Build and measure headless Cali
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:45
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Install build dependencies
+        run: scripts/fedora-deps.sh
+
+      - name: Install Sookie nightly
+        run: |
+          curl -fL --retry 3 \
+            https://github.com/CaliDE-Foundation/Sookie/releases/download/nightly/sookie-x86_64.tar.xz \
+            | tar -C / -xJ
+          curl -fsL --retry 3 \
+            https://github.com/CaliDE-Foundation/Sookie/releases/download/nightly/sookie-x86_64.commit \
+            | tee out-sookie-commit
+
+      - name: Build Cali compositor and services
+        run: make JOBS=2 compositor-sookie services
+
+      - name: Measure compositor process tree
+        env:
+          MEMORY_SAMPLES: ${{ inputs.samples }}
+          MEMORY_INTERVAL: ${{ inputs.interval }}
+        run: |
+          mkdir -p out/reports
+          python3 scripts/memory-report.py \
+            --label headless --require-compositor \
+            --settle 10 --samples "$MEMORY_SAMPLES" --interval "$MEMORY_INTERVAL" \
+            --output out/reports/headless-memory.json \
+            --command env -u XDG_SESSION_ID CALI_NO_AUTOSTART=1 dbus-run-session -- \
+              "$(pwd)/out/bin/cali-compositor" \
+              --wayland --headless --no-x11 --virtual-monitor 1280x720
+
+      - name: Upload memory report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: calide-headless-memory-${{ github.run_id }}
+          path: |
+            out/reports/headless-memory.json
+            out-sookie-commit
+          if-no-files-found: warn
+          retention-days: 30

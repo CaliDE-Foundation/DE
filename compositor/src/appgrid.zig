@@ -177,13 +177,13 @@ fn makeFolderCell(f: *Folder) *c.ClutterActor {
     return cell;
 }
 
-fn onFolderClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, name: c.gpointer) callconv(.C) c.gboolean {
+fn onFolderClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, name: c.gpointer) callconv(.c) c.gboolean {
     open_folder = @ptrCast(name);
     show(display, grid_parent, grid_area, null);
     return 1;
 }
 
-fn onFolderBack(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onFolderBack(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     _ = closeFolder();
     return 1;
 }
@@ -285,7 +285,7 @@ fn collect(query: ?[*:0]const u8) void {
 
 // ---- Input ----------------------------------------------------------------------------------------
 
-fn onCellClicked(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, data: c.gpointer) callconv(.C) c.gboolean {
+fn onCellClicked(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, data: c.gpointer) callconv(.c) c.gboolean {
     const index = @intFromPtr(data) - 1;
     if (index < n_results and ui.isSecondary(event)) {
         const pos = ui.eventPosition(event);
@@ -299,7 +299,7 @@ fn onCellClicked(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, data: c.gpointer)
     return 1;
 }
 
-fn onEnter(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.C) c.gboolean {
+fn onEnter(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.c) c.gboolean {
     const h: ?*c.ClutterActor = @ptrCast(@alignCast(hover));
     ui.ease(h, 100, c.CLUTTER_EASE_OUT_QUAD);
     c.clutter_actor_set_opacity(h, 255);
@@ -307,7 +307,7 @@ fn onEnter(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv
     return 0;
 }
 
-fn onLeave(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.C) c.gboolean {
+fn onLeave(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.c) c.gboolean {
     const h: ?*c.ClutterActor = @ptrCast(@alignCast(hover));
     ui.ease(h, 100, c.CLUTTER_EASE_OUT_QUAD);
     c.clutter_actor_set_opacity(h, 0);

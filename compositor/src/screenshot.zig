@@ -62,7 +62,7 @@ pub fn init(d: ?*c.MetaDisplay, s: ?*c.ClutterActor) void {
     }
 }
 
-fn debugShot(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugShot(_: c.gpointer) callconv(.c) c.gboolean {
     var buf: [1024]u8 = undefined;
     if (save(screenRect(), true, null, &buf)) |path| std.log.debug("screenshot: saved {s}", .{path});
     return 0;
@@ -130,11 +130,11 @@ fn flashRect(rect: c.MtkRectangle) void {
     plugin.connect(f, "transitions-completed", &destroyWhenDone, null);
 }
 
-fn destroyWhenDone(actor: ?*c.ClutterActor, _: c.gpointer) callconv(.C) void {
+fn destroyWhenDone(actor: ?*c.ClutterActor, _: c.gpointer) callconv(.c) void {
     c.clutter_actor_destroy(actor);
 }
 
-fn onAccelerator(_: ?*c.MetaDisplay, action: c_uint, _: ?*c.ClutterInputDevice, _: c_uint, _: c.gpointer) callconv(.C) void {
+fn onAccelerator(_: ?*c.MetaDisplay, action: c_uint, _: ?*c.ClutterInputDevice, _: c_uint, _: c.gpointer) callconv(.c) void {
     if (action == 0 or (action != action_screen and action != action_window)) return;
     const rect = if (action == action_window) focusedWindowRect() orelse screenRect() else screenRect();
     var buf: [1024]u8 = undefined;
@@ -145,7 +145,7 @@ fn onAccelerator(_: ?*c.MetaDisplay, action: c_uint, _: ?*c.ClutterInputDevice, 
 
 // ---- org.gnome.Shell.Screenshot -------------------------------------------------------
 
-fn onBusAcquired(conn: ?*c.GDBusConnection, _: [*c]const u8, _: c.gpointer) callconv(.C) void {
+fn onBusAcquired(conn: ?*c.GDBusConnection, _: [*c]const u8, _: c.gpointer) callconv(.c) void {
     var err: ?*c.GError = null;
     const node = c.g_dbus_node_info_new_for_xml(introspection, @ptrCast(&err)) orelse return;
     const Static = struct {
@@ -157,7 +157,7 @@ fn onBusAcquired(conn: ?*c.GDBusConnection, _: [*c]const u8, _: c.gpointer) call
     if (err) |e| c.g_error_free(e);
 }
 
-fn onMethodCall(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, method: [*c]const u8, params: ?*c.GVariant, invocation: ?*c.GDBusMethodInvocation, _: c.gpointer) callconv(.C) void {
+fn onMethodCall(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, method: [*c]const u8, params: ?*c.GVariant, invocation: ?*c.GDBusMethodInvocation, _: c.gpointer) callconv(.c) void {
     const name = std.mem.span(method);
     var flash: c.gboolean = 0;
     var filename: [*c]const u8 = null;

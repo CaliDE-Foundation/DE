@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.calide.Extensions
+Exec=/usr/bin/cali-extd
+SystemdService=cali-extd.service

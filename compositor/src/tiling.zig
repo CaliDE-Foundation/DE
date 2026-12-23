@@ -44,7 +44,7 @@ fn setFloating(window: *c.MetaWindow, floating: bool) void {
     c.g_object_set_data(@ptrCast(@alignCast(window)), floating_key, if (floating) @ptrFromInt(1) else null);
 }
 
-fn onWindowCreated(_: ?*c.MetaDisplay, window: ?*c.MetaWindow, _: c.gpointer) callconv(.C) void {
+fn onWindowCreated(_: ?*c.MetaDisplay, window: ?*c.MetaWindow, _: c.gpointer) callconv(.c) void {
     const w = window orelse return;
     plugin.connect(w, "unmanaged", &onUnmanaged, null);
     plugin.connect(w, "workspace-changed", &onWindowChanged, null);
@@ -64,7 +64,7 @@ pub fn windowMapped(window: ?*c.MetaWindow, rule: i8) void {
     schedule();
 }
 
-fn onUnmanaged(window: ?*c.MetaWindow, _: c.gpointer) callconv(.C) void {
+fn onUnmanaged(window: ?*c.MetaWindow, _: c.gpointer) callconv(.c) void {
     for (order[0..n_order], 0..) |o, i| {
         if (o != window) continue;
         std.mem.copyForwards(*c.MetaWindow, order[i .. n_order - 1], order[i + 1 .. n_order]);
@@ -74,15 +74,15 @@ fn onUnmanaged(window: ?*c.MetaWindow, _: c.gpointer) callconv(.C) void {
     schedule();
 }
 
-fn onWindowChanged(_: ?*c.MetaWindow, _: c.gpointer) callconv(.C) void {
+fn onWindowChanged(_: ?*c.MetaWindow, _: c.gpointer) callconv(.c) void {
     schedule();
 }
 
-fn onFocus(_: ?*c.MetaDisplay, _: ?*c.MetaWindow, _: i64, _: c.gpointer) callconv(.C) void {
+fn onFocus(_: ?*c.MetaDisplay, _: ?*c.MetaWindow, _: i64, _: c.gpointer) callconv(.c) void {
     if (config.tiling_mode == .scrolling) schedule(); // keep the focused column in view
 }
 
-fn onAccelerator(_: ?*c.MetaDisplay, action: c_uint, _: ?*c.ClutterInputDevice, _: c_uint, _: c.gpointer) callconv(.C) void {
+fn onAccelerator(_: ?*c.MetaDisplay, action: c_uint, _: ?*c.ClutterInputDevice, _: c_uint, _: c.gpointer) callconv(.c) void {
     if (action == 0 or action != action_toggle or config.tiling_mode == .off) return;
     const d = display orelse return;
     const w = c.meta_display_get_focus_window(d) orelse return;
@@ -118,7 +118,7 @@ fn isMinimized(window: *c.MetaWindow) bool {
     return minimized != 0;
 }
 
-fn runRetile(_: c.gpointer) callconv(.C) c.gboolean {
+fn runRetile(_: c.gpointer) callconv(.c) c.gboolean {
     pending = false;
     const d = display orelse return 0;
     if (config.tiling_mode == .off) return 0;
@@ -188,7 +188,7 @@ fn updateKeybindings() void {
     }
 }
 
-fn onFocusNeighbor(_: ?*c.MetaDisplay, window: ?*c.MetaWindow, _: ?*const c.ClutterEvent, _: ?*c.MetaKeyBinding, data: c.gpointer) callconv(.C) void {
+fn onFocusNeighbor(_: ?*c.MetaDisplay, window: ?*c.MetaWindow, _: ?*const c.ClutterEvent, _: ?*c.MetaKeyBinding, data: c.gpointer) callconv(.c) void {
     const d = display orelse return;
     const current = window orelse return;
     const right = data != null;

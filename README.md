@@ -17,7 +17,7 @@ A GNOME-inspired Linux desktop environment with its own identity, inspired by CO
 ```sh
 git clone --recurse-submodules https://github.com/CaliDE-Foundation/DE
 cd DE
-make            # Zig, Rust and Go
+make            # builds the compositor, bootstrapping Zig 0.15.2 into out/tools if needed
 make devkit     # run Cali in a window (podman)
 ```
 
@@ -54,3 +54,13 @@ mode 1 indicates client-side decorations. Verify titlebar count, movement,
 resize edges, minimize/restore, maximize/restore and closing manually. The
 script does not claim visual or input conformance. The temporary trace is
 removed on exit; avoid entering sensitive information in the test session.
+
+### Native builds and memory targets
+
+Cali can be built against native libraries with `make check-native` and
+`make native`; Fedora binaries are not required for that path. The Nix flake
+exports a package and NixOS module; draft Debian/Ubuntu packages are included
+alongside the Arch recipes. See
+[memory and portability](docs/memory-and-portability.md) for requirements,
+build commands, the 0.7–0.9 GB idle-memory target and validation limits.
+Measure a clean login with `make memory-report`.

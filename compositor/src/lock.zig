@@ -48,17 +48,17 @@ pub fn init(d: ?*c.MetaDisplay, s: ?*c.ClutterActor, p: ?*c.ClutterActor) void {
     }
 }
 
-fn onAccelerator(_: ?*c.MetaDisplay, action: c_uint, _: ?*c.ClutterInputDevice, _: c_uint, _: c.gpointer) callconv(.C) void {
+fn onAccelerator(_: ?*c.MetaDisplay, action: c_uint, _: ?*c.ClutterInputDevice, _: c_uint, _: c.gpointer) callconv(.c) void {
     if (action != 0 and action == action_lock) lock();
 }
 
-fn debugLock(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugLock(_: c.gpointer) callconv(.c) c.gboolean {
     lock();
     if (std.posix.getenv("CALI_DEBUG_UNLOCK") != null) _ = c.g_timeout_add_seconds(3, &debugType, null);
     return 0;
 }
 
-fn debugType(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugType(_: c.gpointer) callconv(.c) c.gboolean {
     const password = std.posix.getenv("CALI_DEBUG_UNLOCK") orelse return 0;
     var buf: [256]u8 = undefined;
     const z = std.fmt.bufPrintZ(&buf, "{s}", .{password}) catch return 0;
@@ -180,7 +180,7 @@ fn setMessage(text: [*:0]const u8) void {
     if (message) |m| c.clutter_text_set_text(@ptrCast(@alignCast(m)), text);
 }
 
-fn onKey(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onKey(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     if (c.clutter_event_get_key_symbol(event) == c.CLUTTER_KEY_Escape) {
         if (entry) |e| c.clutter_text_set_text(@ptrCast(@alignCast(e)), "");
         return 1;
@@ -188,7 +188,7 @@ fn onKey(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.
     return 0;
 }
 
-fn onActivate(_: ?*c.ClutterText, _: c.gpointer) callconv(.C) void {
+fn onActivate(_: ?*c.ClutterText, _: c.gpointer) callconv(.c) void {
     submit();
 }
 
@@ -204,7 +204,7 @@ fn submit() void {
 }
 
 /// Clock update and password-check polling.
-fn tick(_: c.gpointer) callconv(.C) c.gboolean {
+fn tick(_: c.gpointer) callconv(.c) c.gboolean {
     var buf: [128]u8 = undefined;
     if (clock_label) |l| {
         _ = c.cali_shell_format_date(0, 0, 0, "%H:%M", &buf, buf.len);
@@ -255,12 +255,12 @@ pub fn setIdle(minutes: f64, lock_too: bool) void {
     idle_watch = c.meta_idle_monitor_add_idle_watch(monitor, ms, &onIdle, null, null);
 }
 
-fn onIdle(monitor: ?*c.MetaIdleMonitor, _: c_uint, _: c.gpointer) callconv(.C) void {
+fn onIdle(monitor: ?*c.MetaIdleMonitor, _: c_uint, _: c.gpointer) callconv(.c) void {
     blank();
     if (active_watch == 0) active_watch = c.meta_idle_monitor_add_user_active_watch(monitor, &onActive, null, null);
 }
 
-fn onActive(_: ?*c.MetaIdleMonitor, _: c_uint, _: c.gpointer) callconv(.C) void {
+fn onActive(_: ?*c.MetaIdleMonitor, _: c_uint, _: c.gpointer) callconv(.c) void {
     active_watch = 0; // user-active watches fire once
     unblank();
 }

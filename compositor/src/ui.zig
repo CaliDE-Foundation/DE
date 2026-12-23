@@ -255,16 +255,16 @@ pub fn closePopup() void {
     if (on_close) |f| f();
 }
 
-fn swallowClick(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn swallowClick(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     return 1;
 }
 
-fn onPopupOutside(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onPopupOutside(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     closePopup();
     return 1;
 }
 
-fn onPopupKey(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onPopupKey(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     const key = c.clutter_event_get_key_symbol(event);
     const shift = (c.clutter_event_get_state(event) & c.CLUTTER_SHIFT_MASK) != 0;
     switch (key) {
@@ -449,19 +449,19 @@ pub fn menu(x: f32, y: f32, labels: []const [*:0]const u8, callback: MenuCallbac
     openPopup(card, null);
 }
 
-fn onMenuRow(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.C) c.gboolean {
+fn onMenuRow(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, data: c.gpointer) callconv(.c) c.gboolean {
     const cb = menu_callback;
     closePopup();
     if (cb) |f| f(@intFromPtr(data) - 1);
     return 1;
 }
 
-fn onMenuEnter(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.C) c.gboolean {
+fn onMenuEnter(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.c) c.gboolean {
     c.clutter_actor_set_opacity(@ptrCast(@alignCast(hover)), 255);
     return 0;
 }
 
-fn onMenuLeave(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.C) c.gboolean {
+fn onMenuLeave(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, hover: c.gpointer) callconv(.c) c.gboolean {
     c.clutter_actor_set_opacity(@ptrCast(@alignCast(hover)), 0);
     return 0;
 }
@@ -484,7 +484,9 @@ pub fn isSecondary(event: ?*c.ClutterEvent) bool {
 pub fn image(path: [*:0]const u8, size: f32) *c.ClutterActor {
     var w: c_uint = 0;
     var h: c_uint = 0;
-    if (c.cali_shell_load_image(path, &w, &h)) |pixels| {
+    if (!(size > 0 and size < 8192)) return withContent(0, 0, null);
+    const max_side: c_uint = @intFromFloat(@ceil(size * render_scale));
+    if (c.cali_shell_load_image_scaled(path, max_side, &w, &h)) |pixels| {
         defer c.cali_shell_free_image(pixels, @as(usize, w) * h * 4);
         const actor = withContent(size, size, contentFromPixels(@intCast(w), @intCast(h), pixels));
         c.clutter_actor_set_content_gravity(actor, @intCast(c.CLUTTER_CONTENT_GRAVITY_RESIZE_ASPECT));

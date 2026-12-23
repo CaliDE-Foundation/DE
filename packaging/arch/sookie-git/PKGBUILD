@@ -1,5 +1,5 @@
 # Maintainer: CaliDE Foundation
-# Sookie replaces Mutter (it installs the same GSettings schemas).
+# Sookie coexists with Mutter, which provides the common GNOME schemas.
 pkgname=sookie-git
 pkgver=r0
 pkgrel=1
@@ -8,17 +8,17 @@ arch=(x86_64)
 url="https://github.com/CaliDE-Foundation/Sookie"
 license=(GPL-2.0-or-later)
 # The same dependencies as Arch's mutter package.
-depends=(at-spi2-core cairo colord dconf egl-wayland fontconfig fribidi gdk-pixbuf2 glib2 glibc
+depends=(mutter at-spi2-core cairo colord dconf egl-wayland fontconfig fribidi gdk-pixbuf2 glib2 glibc
          glycin gnome-desktop-4 gnome-settings-daemon graphene gsettings-desktop-schemas gtk4
          harfbuzz iio-sensor-proxy lcms2 libcanberra libcolord libdisplay-info libdrm libei libgcc
          libgirepository libglvnd libgudev libinput libpipewire libsysprof-capture libwacom libx11
          libxau libxcb libxcomposite libxcursor libxdamage libxext libxfixes libxi libxinerama
          libxkbcommon libxrandr mesa pango pipewire pixman python python-argcomplete python-dbus
          python-gobject startup-notification systemd-libs wayland xorg-xwayland)
-makedepends=(bash-completion git glib2-devel gobject-introspection meson python-docutils
+makedepends=(bash-completion git gobject-introspection meson ninja python-docutils
              sysprof wayland-protocols)
 provides=(sookie)
-conflicts=(sookie mutter)
+conflicts=(sookie)
 source=("git+https://github.com/CaliDE-Foundation/Sookie.git")
 sha256sums=(SKIP)
 
@@ -35,7 +35,7 @@ prepare() {
 
 build() {
   arch-meson Sookie build -D tests=disabled -D mutter_tests=false -D clutter_tests=false \
-    -D cogl_tests=false -D installed_tests=false -D profiler=false
+    -D cogl_tests=false -D installed_tests=false -D profiler=false -D shared_mutter_files=false
   meson compile -C build
 }
 

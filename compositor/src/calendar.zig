@@ -36,7 +36,7 @@ pub fn init(s: ?*c.ClutterActor, clock: ?*c.ClutterActor) void {
     }
 }
 
-fn onClockClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onClockClicked(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     if (open) ui.closePopup() else show();
     return 1;
 }
@@ -46,7 +46,7 @@ pub fn toggle() void {
     if (open) ui.closePopup() else show();
 }
 
-fn debugOpen(_: c.gpointer) callconv(.C) c.gboolean {
+fn debugOpen(_: c.gpointer) callconv(.c) c.gboolean {
     if (!open) show();
     return 0;
 }
@@ -182,14 +182,14 @@ fn buildNotifications(height: f32) *c.ClutterActor {
     return col;
 }
 
-fn onDoNotDisturb(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onDoNotDisturb(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     notifications.do_not_disturb = !notifications.do_not_disturb;
     settings.set("do-not-disturb", c.g_variant_new_boolean(@intFromBool(notifications.do_not_disturb)));
     refresh();
     return 1;
 }
 
-fn onClear(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onClear(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     notifications.clearAll();
     refresh();
     return 1;
@@ -260,13 +260,13 @@ fn buildCalendar() *c.ClutterActor {
     return col;
 }
 
-fn onPrev(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onPrev(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     c.cali_shell_calendar_add_months(&shown_year, &shown_month, -1);
     ui.setPopupContent(build());
     return 1;
 }
 
-fn onNext(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onNext(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     c.cali_shell_calendar_add_months(&shown_year, &shown_month, 1);
     ui.setPopupContent(build());
     return 1;

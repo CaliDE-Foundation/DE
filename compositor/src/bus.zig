@@ -57,6 +57,15 @@ pub fn watch(name: [*:0]const u8, appeared: c.GBusNameAppearedCallback) void {
 /// Starts a program installed next to cali-compositor (one of Cali's Go
 /// services). Logs and returns if it isn't there.
 pub fn spawnSibling(name: []const u8) void {
+    spawnSiblingArgs(name, null);
+}
+
+/// Starts a sibling helper with one argument.
+pub fn spawnSiblingArg(name: []const u8, arg: [:0]const u8) void {
+    spawnSiblingArgs(name, arg);
+}
+
+fn spawnSiblingArgs(name: []const u8, arg: ?[:0]const u8) void {
     var dir_buf: [std.fs.max_path_bytes]u8 = undefined;
     const dir = std.fs.selfExeDirPath(&dir_buf) catch return;
     var path_buf: [std.fs.max_path_bytes + 64]u8 = undefined;
@@ -65,7 +74,8 @@ pub fn spawnSibling(name: []const u8) void {
         std.log.info("{s} not found next to cali-compositor; that part of the shell stays off", .{name});
         return;
     };
-    var argv = [_:null]?[*:0]u8{ path.ptr, null };
+    var argv = [_:null]?[*:0]u8{ path.ptr, null, null };
+    if (arg) |value| argv[1] = @constCast(value.ptr);
     var err: ?*c.GError = null;
     if (c.g_spawn_async(null, @ptrCast(&argv), null, @intCast(c.G_SPAWN_DEFAULT), null, null, null, @ptrCast(&err)) == 0) {
         if (err) |e| {

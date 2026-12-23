@@ -1,0 +1,18 @@
+Source: calide
+Section: x11
+Priority: optional
+Maintainer: CaliDE Foundation <packages@calide.invalid>
+Build-Depends: debhelper-compat (= 13), pkgconf, make, python3, rustc (>= 1.82), cargo,
+ golang-go (>= 2:1.22~), curl, ca-certificates, tar, xz-utils, sookie,
+ libgtk-4-dev (>= 4.10), libadwaita-1-dev (>= 1.6), libatspi2.0-dev, libatk-bridge2.0-dev
+Rules-Requires-Root: no
+Homepage: https://github.com/CaliDE-Foundation/DE
+
+Package: calide
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${misc:Depends}, sookie, libpam0g, dbus-user-session,
+ xdg-desktop-portal, xdg-desktop-portal-gnome, xdg-desktop-portal-gtk
+Recommends: policykit-1-gnome, pipewire, wireplumber
+Suggests: network-manager, bluez, upower, orca, python3-gi
+Description: Cali desktop environment
+ A Wayland desktop shell with its own Sookie compositor and settings service.

@@ -2,17 +2,21 @@
 JOBS  ?= 2
 NICE  ?= nice -n 19
 OUT   := out/bin
+ZIG_TOOLS := $(CURDIR)/out/tools/zig-0.15.2
+export PATH := $(ZIG_TOOLS):$(PATH)
 
 # Prebuilt Sookie, published by Sookie's CI for every green build of main.
 SOOKIE_URL   ?= https://github.com/CaliDE-Foundation/Sookie/releases/download/nightly/sookie-x86_64.tar.xz
 SOOKIE_ROOT  := $(abspath out/sookie/root)
-SOOKIE_PC    := $(SOOKIE_ROOT)/usr/lib64/pkgconfig
+# Include both layouts; distro-native pkg-config still supplies its own
+# multiarch search paths. Callers can override this for a private prefix.
+SOOKIE_PC    ?= $(SOOKIE_ROOT)/usr/lib/pkgconfig:$(SOOKIE_ROOT)/usr/lib64/pkgconfig
 
 # Container for building and running with Sookie on non-Fedora hosts.
 PODMAN       ?= podman
 DEV_IMAGE    ?= localhost/calide-dev:fedora45
 
-.PHONY: all shell settings-app compositor compositor-sookie services sookie sookie-fetch \
+.PHONY: all shell settings-app compositor compositor-sookie services sookie sookie-fetch zig-bootstrap \
         test run smoke-sookie container-image container devkit install uninstall clean
 
 all: compositor services
@@ -31,7 +35,10 @@ settings-app:
 # CPUs without it). ReleaseSafe keeps Zig's safety checks but runs fast.
 ZIGFLAGS ?= -Dcpu=baseline -Doptimize=ReleaseSafe
 
-compositor: shell
+zig-bootstrap:
+	@scripts/zig-bootstrap.sh >/dev/null
+
+compositor: zig-bootstrap shell
 	cd compositor && $(NICE) zig build -j$(JOBS) $(ZIGFLAGS) --prefix ../out
 
 services:
@@ -49,12 +56,12 @@ sookie-fetch:
 	curl -fsL --retry 3 -o out/sookie/commit $(dir $(SOOKIE_URL))sookie-x86_64.commit
 	rm -rf $(SOOKIE_ROOT) && mkdir -p $(SOOKIE_ROOT)
 	tar -C $(SOOKIE_ROOT) -xJf out/sookie/sookie-x86_64.tar.xz
-	sed -i 's|^prefix=/usr$$|prefix=$(SOOKIE_ROOT)/usr|' $(SOOKIE_PC)/*.pc
+	sed -i 's|^prefix=/usr$$|prefix=$(SOOKIE_ROOT)/usr|' $(SOOKIE_ROOT)/usr/lib*/pkgconfig/*.pc
 	@echo "Sookie $$(cut -c1-9 out/sookie/commit) is in $(SOOKIE_ROOT)"
 
 # Build cali-compositor linked against Sookie. Uses out/sookie/root when it
 # exists, otherwise a system-wide Sookie install.
-compositor-sookie: shell
+compositor-sookie: zig-bootstrap shell
 	cd compositor && PKG_CONFIG_PATH=$(SOOKIE_PC)$${PKG_CONFIG_PATH:+:$$PKG_CONFIG_PATH} \
 	  $(NICE) zig build -j$(JOBS) $(ZIGFLAGS) -Dsookie=true --prefix ../out
 
@@ -150,9 +157,14 @@ install:
 	[ ! -x $(OUT)/cali-settings ] || install -m755 $(OUT)/cali-settings $(BINDIR)/
 	install -m755 scripts/cali-session $(BINDIR)/
 	install -Dm644 data/cali.desktop $(DATADIR)/wayland-sessions/cali.desktop
+	sed -i 's|^Exec=cali-session$$|Exec="$(PREFIX)/bin/cali-session"|; s|^TryExec=cali-session$$|TryExec=$(PREFIX)/bin/cali-session|' $(DATADIR)/wayland-sessions/cali.desktop
 	install -Dm644 data/10_calide.gschema.override $(DATADIR)/glib-2.0/schemas/10_calide.gschema.override
 	install -Dm644 data/cali-portals.conf $(DATADIR)/xdg-desktop-portal/cali-portals.conf
 	install -Dm644 data/cali-session.target $(USERUNITDIR)/cali-session.target
+	install -Dm644 data/cali-extd.service $(USERUNITDIR)/cali-extd.service
+	sed -i 's|^ExecStart=/usr/bin/cali-extd$$|ExecStart=$(PREFIX)/bin/cali-extd|' $(USERUNITDIR)/cali-extd.service
+	install -Dm644 data/org.calide.Extensions.service $(DATADIR)/dbus-1/services/org.calide.Extensions.service
+	sed -i 's|^Exec=/usr/bin/cali-extd$$|Exec=$(PREFIX)/bin/cali-extd|' $(DATADIR)/dbus-1/services/org.calide.Extensions.service
 	install -Dm644 data/pam/cali-lock $(DESTDIR)$(SYSCONFDIR)/pam.d/cali-lock
 	install -Dm644 data/org.calide.Settings.desktop $(DATADIR)/applications/org.calide.Settings.desktop
 	install -Dm644 data/icons/org.calide.Settings.svg $(DATADIR)/icons/hicolor/scalable/apps/org.calide.Settings.svg
@@ -163,8 +175,9 @@ install:
 uninstall:
 	for b in $(BINARIES) cali-settings cali-session; do rm -f $(BINDIR)/$$b; done
 	rm -f $(DATADIR)/wayland-sessions/cali.desktop $(DATADIR)/glib-2.0/schemas/10_calide.gschema.override \
-	  $(DATADIR)/xdg-desktop-portal/cali-portals.conf $(USERUNITDIR)/cali-session.target \
+	  $(DATADIR)/xdg-desktop-portal/cali-portals.conf $(USERUNITDIR)/cali-session.target $(USERUNITDIR)/cali-extd.service \
 	  $(DESTDIR)$(SYSCONFDIR)/pam.d/cali-lock \
+	  $(DATADIR)/dbus-1/services/org.calide.Extensions.service \
 	  $(DATADIR)/applications/org.calide.Settings.desktop $(DATADIR)/icons/hicolor/scalable/apps/org.calide.Settings.svg
 	cd data/extensions && for f in $$(find . -type f); do rm -f $(DATADIR)/cali/extensions/$$f; done
 	-cd data/extensions && for d in $$(find . -mindepth 1 -type d); do rmdir $(DATADIR)/cali/extensions/$$d; done
@@ -175,6 +188,7 @@ uninstall:
 test:
 	$(NICE) cargo test -j $(JOBS)
 	cd services && $(NICE) go vet ./... && go test ./...
+	$(MAKE) test-portability
 
 # Smoke test: run every program so all three languages are exercised.
 run: all
@@ -187,3 +201,23 @@ run: all
 clean:
 	cargo clean
 	rm -rf out compositor/.zig-cache compositor/zig-out
+
+.PHONY: check-native native memory-report test-portability
+check-native: zig-bootstrap
+	python3 scripts/check-native.py
+native: zig-bootstrap
+	scripts/build-native.sh
+memory-report:
+	python3 scripts/memory-report.py
+test-portability:
+	python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
+.PHONY: memory-headless
+# Disposable component benchmark; this does not measure a full desktop login.
+memory-headless:
+	@test -x "$(OUT)/cali-compositor" || { echo "Build the compositor first (make native)."; exit 1; }
+	mkdir -p out/reports
+	python3 scripts/memory-report.py --label headless --require-compositor \
+	  --settle 10 --samples 15 --interval 2 --output out/reports/headless.json \
+	  --command env -u XDG_SESSION_ID CALI_NO_AUTOSTART=1 dbus-run-session -- \
+	  "$(abspath $(OUT))/cali-compositor" --wayland --headless --no-x11 --virtual-monitor 1280x720

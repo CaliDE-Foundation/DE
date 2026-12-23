@@ -37,16 +37,16 @@ pub fn init(d: ?*c.MetaDisplay, parent: ?*c.ClutterActor) void {
     plugin.connect(d, "focus-window", &onFocus, null);
 }
 
-fn onWindowCreated(_: ?*c.MetaDisplay, window: ?*c.MetaWindow, _: c.gpointer) callconv(.C) void {
+fn onWindowCreated(_: ?*c.MetaDisplay, window: ?*c.MetaWindow, _: c.gpointer) callconv(.c) void {
     plugin.connect(window, "unmanaged", &onWindowGone, null);
     schedule();
 }
 
-fn onWindowGone(_: ?*c.MetaWindow, _: c.gpointer) callconv(.C) void {
+fn onWindowGone(_: ?*c.MetaWindow, _: c.gpointer) callconv(.c) void {
     schedule();
 }
 
-fn onFocus(_: ?*c.MetaDisplay, _: ?*c.MetaWindow, _: i64, _: c.gpointer) callconv(.C) void {
+fn onFocus(_: ?*c.MetaDisplay, _: ?*c.MetaWindow, _: i64, _: c.gpointer) callconv(.c) void {
     schedule();
 }
 
@@ -57,7 +57,7 @@ pub fn schedule() void {
     _ = c.g_idle_add(&runRebuild, null);
 }
 
-fn runRebuild(_: c.gpointer) callconv(.C) c.gboolean {
+fn runRebuild(_: c.gpointer) callconv(.c) c.gboolean {
     pending = false;
     rebuild();
     return 0;
@@ -250,26 +250,26 @@ fn setRevealed(show: bool, animate: bool) void {
     if (animate) c.clutter_actor_restore_easing_state(a);
 }
 
-fn onReveal(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onReveal(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     if (hide_timer != 0) _ = c.g_source_remove(hide_timer);
     hide_timer = 0;
     if (!revealed) setRevealed(true, true);
     return 0;
 }
 
-fn onLeave(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onLeave(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     if (hide_timer == 0) hide_timer = c.g_timeout_add(700, &hideLater, null);
     return 0;
 }
 
-fn hideLater(_: c.gpointer) callconv(.C) c.gboolean {
+fn hideLater(_: c.gpointer) callconv(.c) c.gboolean {
     hide_timer = 0;
     if (ui.popupIsOpen()) return 0; // keep it while its menu is open
     setRevealed(false, true);
     return 0;
 }
 
-fn onAppClicked(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, data: c.gpointer) callconv(.C) c.gboolean {
+fn onAppClicked(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, data: c.gpointer) callconv(.c) c.gboolean {
     const index = @intFromPtr(data) - 1;
     if (index >= n_apps) return 1;
     const app = apps[index];
@@ -286,19 +286,19 @@ fn onAppClicked(_: ?*c.ClutterActor, event: ?*c.ClutterEvent, data: c.gpointer) 
     return 1;
 }
 
-fn onShowApps(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onShowApps(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     @import("overview.zig").showApps();
     return 1;
 }
 
-fn onHover(a: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onHover(a: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     ui.ease(a, 120, c.CLUTTER_EASE_OUT_QUAD);
     c.clutter_actor_set_scale(a, 1.12, 1.12);
     c.clutter_actor_restore_easing_state(a);
     return 0;
 }
 
-fn onUnhover(a: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onUnhover(a: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     ui.ease(a, 120, c.CLUTTER_EASE_OUT_QUAD);
     c.clutter_actor_set_scale(a, 1.0, 1.0);
     c.clutter_actor_restore_easing_state(a);

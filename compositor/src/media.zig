@@ -46,17 +46,17 @@ pub fn position() i64 {
     return @min(state.position + (c.g_get_monotonic_time() - state.updated), @max(state.length, state.position));
 }
 
-fn onAppeared(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: c.gpointer) callconv(.C) void {
+fn onAppeared(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: c.gpointer) callconv(.c) void {
     bus.call(dest, path, iface, "GetMedia", null, &onGetMedia, null);
 }
 
-fn onGetMedia(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.C) void {
+fn onGetMedia(_: ?*c.GObject, result: ?*c.GAsyncResult, _: c.gpointer) callconv(.c) void {
     const reply = bus.finish(result) orelse return;
     defer c.g_variant_unref(reply);
     update(reply);
 }
 
-fn onChanged(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, params: ?*c.GVariant, _: c.gpointer) callconv(.C) void {
+fn onChanged(_: ?*c.GDBusConnection, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, _: [*c]const u8, params: ?*c.GVariant, _: c.gpointer) callconv(.c) void {
     update(params);
 }
 
@@ -99,7 +99,7 @@ fn apply(key: [:0]const u8, v: ?*c.GVariant) void {
 }
 
 /// While playing, keep an open calendar's seek bar moving.
-fn tick(_: c.gpointer) callconv(.C) c.gboolean {
+fn tick(_: c.gpointer) callconv(.c) c.gboolean {
     if (state.playing and config.media_controls and active()) @import("calendar.zig").refresh();
     return 1;
 }
@@ -243,19 +243,19 @@ pub fn card(width: f32) *c.ClutterActor {
     return k;
 }
 
-fn onPlayPause(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onPlayPause(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     state.playing = !state.playing;
     call("MediaPlayPause");
     @import("calendar.zig").refresh();
     return 1;
 }
 
-fn onNext(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onNext(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     call("MediaNext");
     return 1;
 }
 
-fn onPrevious(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onPrevious(_: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     call("MediaPrevious");
     return 1;
 }
@@ -271,7 +271,7 @@ fn playerCount() usize {
 var menu_names: [8][128]u8 = undefined;
 var menu_labels: [8][128]u8 = undefined;
 
-fn onPickPlayer(actor: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.C) c.gboolean {
+fn onPickPlayer(actor: ?*c.ClutterActor, _: ?*c.ClutterEvent, _: c.gpointer) callconv(.c) c.gboolean {
     var labels: [8][*:0]const u8 = undefined;
     var n: usize = 0;
     var lines = std.mem.splitScalar(u8, std.mem.sliceTo(&state.players, 0), '\n');
@@ -302,7 +302,7 @@ fn onPlayerChosen(index: usize) void {
     _ = c.g_timeout_add(150, &reopen, null);
 }
 
-fn reopen(_: c.gpointer) callconv(.C) c.gboolean {
+fn reopen(_: c.gpointer) callconv(.c) c.gboolean {
     @import("calendar.zig").toggle();
     return 0;
 }

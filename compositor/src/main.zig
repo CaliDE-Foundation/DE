@@ -9,9 +9,13 @@ const shell = @cImport({
 });
 
 pub fn main() !u8 {
-    const stdout = std.io.getStdOut().writer();
+    // Zig 0.15: writers take their buffer from the caller and must be flushed.
+    var stdout_buf: [256]u8 = undefined;
+    var stdout_writer = std.fs.File.stdout().writer(&stdout_buf);
+    const stdout = &stdout_writer.interface;
     const version = std.mem.span(shell.cali_shell_version());
     try stdout.print("cali-compositor 0.1.0 (shell {s})\n", .{version});
+    try stdout.flush();
 
     const s = shell.cali_shell_new() orelse return error.ShellInitFailed;
     defer shell.cali_shell_free(s);

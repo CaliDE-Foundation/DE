@@ -1,0 +1,9 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --buildsystem=meson
+override_dh_auto_configure:
+	dh_auto_configure -- -Dtests=disabled -Dinstalled_tests=false \
+	  -Dprofiler=false -Ddocs=false -Ddevkit=disabled -Dintrospection=false \
+	  -Dbash_completion=false -Dshared_mutter_files=false
+override_dh_auto_test:
+	# Headless and real-login tests are separate package release gates.

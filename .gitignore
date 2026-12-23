@@ -2,3 +2,6 @@
 /out/
 compositor/.zig-cache/
 compositor/zig-out/
+
+__pycache__/
+*.pyc
