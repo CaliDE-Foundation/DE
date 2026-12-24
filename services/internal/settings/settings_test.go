@@ -89,6 +89,28 @@ func TestStoreRoundTrip(t *testing.T) {
 	}
 }
 
+func TestReloadManualEdits(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "cali.toml")
+	st, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("accent-color = \"teal\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := st.Reload()
+	if err != nil || !reflect.DeepEqual(changed, []string{"accent-color"}) {
+		t.Fatalf("reload: %v, %v", changed, err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	changed, err = st.Reload()
+	if err != nil || !reflect.DeepEqual(changed, []string{"accent-color"}) {
+		t.Fatalf("removed file: %v, %v", changed, err)
+	}
+}
+
 func TestBadLinesAreSkipped(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "cali.toml")
 	os.WriteFile(path, []byte("# comment\nhot-corner = maybe\naccent-color = \"pink\"\nnonsense\nunknown = 1\n"), 0o644)

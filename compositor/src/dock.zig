@@ -33,9 +33,12 @@ pub fn create(d: ?*c.MetaDisplay, parent: ?*c.ClutterActor, left: f32, width: f3
     collectApps();
     var style = c.cali_shell_dock_style();
     style.icon_size = config.dock_icon_size;
-    style.corner_radius = config.radius(1.1);
-    // One slot per app plus the Show Apps button.
-    const n: f32 = @floatFromInt(n_apps + 1);
+    style.padding = config.dock_padding;
+    style.spacing = config.dock_spacing;
+    style.bottom_margin = config.dock_margin;
+    style.background = config.dockBackground();
+    style.corner_radius = config.dock_radius;
+    const n: f32 = @floatFromInt(@max(1, n_apps + @as(usize, @intFromBool(config.dock_show_apps))));
     const dock_w = n * style.icon_size + (n - 1) * style.spacing + 2 * style.padding;
     const dock_h = style.icon_size + 2 * style.padding;
 
@@ -55,24 +58,26 @@ pub fn create(d: ?*c.MetaDisplay, parent: ?*c.ClutterActor, left: f32, width: f3
         c.clutter_actor_add_child(dock, button);
 
         if (app.window != null and config.dock_running_dots) {
-            const dot = ui.roundedRect(style.running_dot, style.running_dot, style.running_dot / 2, 0xffffffff);
+            const dot = ui.roundedRect(style.running_dot, style.running_dot, style.running_dot / 2, config.dock_indicator_rgba);
             c.clutter_actor_set_position(dot, x + (style.icon_size - style.running_dot) / 2, dock_h - style.running_dot - 2);
             c.clutter_actor_add_child(dock, dot);
         }
     }
 
     // Show Apps, after a little gap.
-    const show_apps = ui.roundedRect(style.icon_size, style.icon_size, 14, 0xffffff1a);
-    const grid_icon = ui.icon("view-app-grid-symbolic", 24, true, 0xffffff);
-    ui.center(grid_icon, show_apps, c.CLUTTER_ALIGN_BOTH);
-    c.clutter_actor_add_child(show_apps, grid_icon);
-    c.clutter_actor_set_pivot_point(show_apps, 0.5, 0.5);
-    c.clutter_actor_set_position(show_apps, style.padding + @as(f32, @floatFromInt(n_apps)) * (style.icon_size + style.spacing), style.padding);
-    c.clutter_actor_set_reactive(show_apps, 1);
-    plugin.connect(show_apps, "button-release-event", &onShowApps, null);
-    plugin.connect(show_apps, "enter-event", &onHover, null);
-    plugin.connect(show_apps, "leave-event", &onUnhover, null);
-    c.clutter_actor_add_child(dock, show_apps);
+    if (config.dock_show_apps) {
+        const show_apps = ui.roundedRect(style.icon_size, style.icon_size, 14, 0xffffff1a);
+        const grid_icon = ui.icon("view-app-grid-symbolic", 24, true, 0xffffff);
+        ui.center(grid_icon, show_apps, c.CLUTTER_ALIGN_BOTH);
+        c.clutter_actor_add_child(show_apps, grid_icon);
+        c.clutter_actor_set_pivot_point(show_apps, 0.5, 0.5);
+        c.clutter_actor_set_position(show_apps, style.padding + @as(f32, @floatFromInt(n_apps)) * (style.icon_size + style.spacing), style.padding);
+        c.clutter_actor_set_reactive(show_apps, 1);
+        plugin.connect(show_apps, "button-release-event", &onShowApps, null);
+        plugin.connect(show_apps, "enter-event", &onHover, null);
+        plugin.connect(show_apps, "leave-event", &onUnhover, null);
+        c.clutter_actor_add_child(dock, show_apps);
+    }
 
     // Rise into place with the overview.
     c.clutter_actor_set_translation(dock, 0, dock_h, 0);

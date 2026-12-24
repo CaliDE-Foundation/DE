@@ -36,6 +36,7 @@ const introspection = `<node>
     <method name="Reset"><arg direction="in" type="s" name="key"/></method>
     <method name="Export"><arg direction="out" type="s" name="setup"/></method>
     <method name="Import"><arg direction="in" type="s" name="setup"/><arg direction="out" type="u" name="applied"/></method>
+    <method name="Reload"><arg direction="out" type="u" name="changed"/></method>
     <signal name="Changed"><arg type="s" name="key"/><arg type="v" name="value"/></signal>
   </interface>` + introspect.IntrospectDataString + `</node>`
 
@@ -113,6 +114,18 @@ func (s *server) Import(text string) (uint32, *dbus.Error) {
 		}
 	}
 	return uint32(len(values)), nil
+}
+
+// Reload applies manual edits to cali.toml without restarting the session.
+func (s *server) Reload() (uint32, *dbus.Error) {
+	changed, err := s.store.Reload()
+	if err != nil {
+		return 0, dbusErr(err)
+	}
+	for _, key := range changed {
+		s.changed(key)
+	}
+	return uint32(len(changed)), nil
 }
 
 func (s *server) changed(key string) {

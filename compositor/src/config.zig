@@ -23,6 +23,15 @@ pub var overview_dim: f32 = 0.43;
 pub var overview_gap: f32 = 32;
 pub var app_folders = true;
 pub var dock_icon_size: f32 = 48;
+pub var dock_padding: f32 = 10;
+pub var dock_spacing: f32 = 10;
+pub var dock_margin: f32 = 16;
+pub var dock_opacity: f32 = 0.82;
+pub var dock_rgb: u32 = 0x2a2a2a;
+pub var dock_radius: f32 = 20;
+pub var dock_show_apps = true;
+pub var dock_edge_gap: f32 = 6;
+pub var dock_indicator_rgba: u32 = 0xffffffff;
 pub var dock_running_dots = true;
 pub var media_controls = true;
 pub var media_top_bar = false;
@@ -66,6 +75,11 @@ pub var swipe_sideways = true;
 // ---- Colors (0xRRGGBB)
 pub var surface_rgb: u32 = 0x2e2e32;
 pub var panel_rgb: u32 = 0x000000;
+
+pub fn dockBackground() u32 {
+    const alpha: u32 = @intFromFloat(std.math.clamp(dock_opacity, 0, 1) * 255);
+    return (dock_rgb << 8) | alpha;
+}
 
 /// Parses "#rrggbb" (or "rrggbb").
 pub fn parseHex(text: []const u8) ?u32 {
