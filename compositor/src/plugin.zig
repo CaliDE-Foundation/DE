@@ -45,6 +45,7 @@ pub const c = @cImport({
     @cInclude("meta/meta-startup-notification.h");
     @cInclude("meta/meta-launch-context.h");
     @cInclude("gio/gdesktopappinfo.h");
+    @cInclude("gdk-pixbuf/gdk-pixbuf.h");
     @cInclude("meta/keybindings.h");
     @cInclude("meta/prefs.h");
     @cInclude("meta/meta-cursor-tracker.h");
@@ -76,7 +77,6 @@ var clock: ?*c.ClutterActor = null;
 /// Clicks on the ClutterText itself never opened it.
 var clock_hit: ?*c.ClutterActor = null;
 var panel_rect = c.MtkRectangle{ .x = 0, .y = 0, .width = 0, .height = 0 };
-
 
 // ---- GObject type -------------------------------------------------------------
 
@@ -234,6 +234,92 @@ pub fn fillBackground(group: *c.ClutterActor) void {
 var wallpaper_top = background_top;
 var wallpaper_bottom = background_bottom;
 var wallpaper_texture: ?*c.CoglTexture = null;
+var wallpaper_animation: ?*c.GdkPixbufAnimation = null;
+var wallpaper_frame: ?*c.GdkPixbufAnimationIter = null;
+var wallpaper_timer: c_uint = 0;
+
+fn stopWallpaperAnimation() void {
+    if (wallpaper_timer != 0) {
+        _ = c.g_source_remove(wallpaper_timer);
+        wallpaper_timer = 0;
+    }
+    if (wallpaper_frame) |frame| c.g_object_unref(frame);
+    if (wallpaper_animation) |animation| c.g_object_unref(animation);
+    wallpaper_frame = null;
+    wallpaper_animation = null;
+}
+
+fn showGifFrame() bool {
+    const frame = wallpaper_frame orelse return false;
+    const pixbuf = c.gdk_pixbuf_animation_iter_get_pixbuf(frame);
+    if (pixbuf == null) return false;
+    const w: usize = @intCast(c.gdk_pixbuf_get_width(pixbuf));
+    const h: usize = @intCast(c.gdk_pixbuf_get_height(pixbuf));
+    if (w == 0 or h == 0 or w > 4096 or h > 4096) return false;
+    const channels: usize = @intCast(c.gdk_pixbuf_get_n_channels(pixbuf));
+    if (channels != 3 and channels != 4) return false;
+    const stride: usize = @intCast(c.gdk_pixbuf_get_rowstride(pixbuf));
+    const source = c.gdk_pixbuf_get_pixels(pixbuf);
+    if (source == null) return false;
+    const pixels = std.heap.page_allocator.alloc(u8, w * h * 4) catch return false;
+    defer std.heap.page_allocator.free(pixels);
+    for (0..h) |y| for (0..w) |x| {
+        const input = y * stride + x * channels;
+        const output = (y * w + x) * 4;
+        const alpha: u16 = if (channels == 4) source[input + 3] else 255;
+        for (0..3) |i| pixels[output + i] = @intCast((@as(u16, source[input + i]) * alpha + 127) / 255);
+        pixels[output + 3] = @intCast(alpha);
+    };
+    const stage = stage_actor orelse return false;
+    const ctx = c.clutter_backend_get_cogl_context(c.clutter_context_get_backend(c.clutter_actor_get_context(stage)));
+    var err: ?*c.GError = null;
+    const texture = c.cogl_texture_2d_new_from_data(ctx, @intCast(w), @intCast(h), @intCast(c.COGL_PIXEL_FORMAT_RGBA_8888_PRE), @intCast(w * 4), pixels.ptr, @ptrCast(&err));
+    if (err) |e| c.g_error_free(e);
+    if (texture == null) return false;
+    if (wallpaper_texture) |old| c.g_object_unref(old);
+    wallpaper_texture = texture;
+    if (background_group) |group| fillBackground(group);
+    return true;
+}
+
+fn nextGifFrame(_: c.gpointer) callconv(.c) c.gboolean {
+    wallpaper_timer = 0;
+    const frame = wallpaper_frame orelse return 0;
+    if (c.gdk_pixbuf_animation_iter_advance(frame, null) != 0) {
+        if (!showGifFrame()) {
+            stopWallpaperAnimation();
+            return 0;
+        }
+    }
+    scheduleGifFrame();
+    return 0;
+}
+
+fn scheduleGifFrame() void {
+    const frame = wallpaper_frame orelse return;
+    const delay = c.gdk_pixbuf_animation_iter_get_delay_time(frame);
+    // Some GIFs request zero delay; cap playback to avoid a busy loop.
+    wallpaper_timer = c.g_timeout_add(@intCast(std.math.clamp(delay, 50, 10_000)), &nextGifFrame, null);
+}
+
+fn startGif(name: [*:0]const u8) bool {
+    const file = std.fs.cwd().openFile(std.mem.span(name), .{}) catch return false;
+    defer file.close();
+    const stat = file.stat() catch return false;
+    if (stat.size > 32 * 1024 * 1024) return false;
+    var err: ?*c.GError = null;
+    const animation = c.gdk_pixbuf_animation_new_from_file(name, @ptrCast(&err));
+    if (err) |e| c.g_error_free(e);
+    if (animation == null) return false;
+    wallpaper_animation = animation;
+    wallpaper_frame = c.gdk_pixbuf_animation_get_iter(animation, null);
+    if (!showGifFrame()) {
+        stopWallpaperAnimation();
+        return false;
+    }
+    if (c.gdk_pixbuf_animation_is_static_image(animation) == 0) scheduleGifFrame();
+    return true;
+}
 
 fn color(rgba: u32) c.CoglColor {
     return .{ .red = @truncate(rgba >> 24), .green = @truncate(rgba >> 16), .blue = @truncate(rgba >> 8), .alpha = @truncate(rgba) };
@@ -241,6 +327,7 @@ fn color(rgba: u32) c.CoglColor {
 
 /// Applies the wallpaper setting: a built-in gradient or an image file.
 pub fn setWallpaper(name: [*:0]const u8) void {
+    stopWallpaperAnimation();
     if (wallpaper_texture) |t| c.g_object_unref(t);
     wallpaper_texture = null;
     var top: u32 = 0;
@@ -249,6 +336,9 @@ pub fn setWallpaper(name: [*:0]const u8) void {
         wallpaper_top = color(top);
         wallpaper_bottom = color(bottom);
     } else blk: {
+        if (std.mem.endsWith(u8, std.mem.span(name), ".gif") or std.mem.endsWith(u8, std.mem.span(name), ".GIF")) {
+            if (startGif(name)) break :blk;
+        }
         var w: c_uint = 0;
         var h: c_uint = 0;
         const pixels = c.cali_shell_load_image(name, &w, &h) orelse {

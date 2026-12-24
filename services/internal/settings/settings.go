@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -126,12 +127,23 @@ var Schema = map[string]Setting{
 		"Top Bar Color", "Appearance", "Colors", "Opacity is on the Top Bar page", false),
 	"panel-custom": {Kind: String, Default: "#000000", Title: "Custom Top Bar Color", Page: "Appearance", Group: "Colors",
 		Help: "A hex color, used when Top Bar Color is Custom", Advanced: true},
-	"dark-style":      b(true, "Dark Style", "Appearance", "Style", "Ask apps to use their dark look", false),
-	"corner-radius":   n(18, 0, 32, 1, "Corner Roundness", "Appearance", "Style", "How round menus, popups and the dock are", true),
-	"shell-font":      {Kind: String, Default: "Adwaita Sans", Title: "Shell Font", Page: "Appearance", Group: "Style", Help: "Font family for the top bar, menus and overview", Advanced: true},
-	"shell-font-size": n(11, 8, 16, 1, "Shell Font Size", "Appearance", "Style", "Base text size in points", true),
+	"dock-color": choice("default", []string{"default", "surface", "accent", "custom"}, []string{"Default", "Same as Menus", "Accent", "Custom"},
+		"Dock Color", "Appearance", "Colors", "Background color of the dock", false),
+	"dock-custom": {Kind: String, Default: "#2a2a2a", Title: "Custom Dock Color", Page: "Appearance", Group: "Colors",
+		Help: "A hex color, used when Dock Color is Custom", Advanced: true},
+	"dock-indicator-color":  choice("white", []string{"white", "accent", "custom"}, []string{"White", "Accent", "Custom"}, "Running App Indicator", "Appearance", "Colors", "Color of running app marks in the dock", false),
+	"dock-indicator-custom": {Kind: String, Default: "#ffffff", Title: "Custom Indicator Color", Page: "Appearance", Group: "Colors", Help: "Hex color for running app marks", Advanced: true},
+	"dark-style":            b(true, "Dark Style", "Appearance", "Style", "Ask apps to use their dark look", false),
+	"corner-radius":         n(18, 0, 32, 1, "Corner Roundness", "Appearance", "Style", "How round menus, popups and the dock are", true),
+	"shell-font":            {Kind: String, Default: "Adwaita Sans", Title: "Shell Font", Page: "Appearance", Group: "Style", Help: "Font family for the top bar, menus and overview", Advanced: true},
+	"shell-font-size":       n(11, 8, 16, 1, "Shell Font Size", "Appearance", "Style", "Base text size in points", true),
+	"gtk-theme":             gnome(Setting{Kind: String, Default: "Adwaita", Title: "App Theme", Page: "Appearance", Group: "Style", Help: "Installed GTK theme name; affects apps that support GTK themes", Advanced: true}, iface, "gtk-theme", quoted),
+	"icon-theme":            gnome(Setting{Kind: String, Default: "Adwaita", Title: "Icon Theme", Page: "Appearance", Group: "Style", Help: "Installed icon theme name for apps and shell icons", Advanced: true}, iface, "icon-theme", quoted),
+	"cursor-theme":          gnome(Setting{Kind: String, Default: "Adwaita", Title: "Cursor Theme", Page: "Appearance", Group: "Style", Help: "Installed pointer theme name", Advanced: true}, iface, "cursor-theme", quoted),
+	"app-font":              gnome(Setting{Kind: String, Default: "Adwaita Sans 11", Title: "App Font", Page: "Appearance", Group: "Style", Help: "Font name and size for GTK apps", Advanced: true}, iface, "font-name", quoted),
+	"monospace-font":        gnome(Setting{Kind: String, Default: "Adwaita Mono 11", Title: "Monospace Font", Page: "Appearance", Group: "Style", Help: "Font name and size for monospace text in GTK apps", Advanced: true}, iface, "monospace-font-name", quoted),
 	"wallpaper": {Kind: String, Default: "cali-dusk", Title: "Wallpaper", Page: "Appearance", Group: "Background",
-		Help: "A built-in gradient (cali-dusk, cali-day, cali-night, cali-forest) or an image path"},
+		Help: "A built-in gradient (cali-dusk, cali-day, cali-night, cali-forest) or a PNG, JPEG or animated GIF path"},
 	"wallpaper-style": choice("zoom", []string{"zoom", "centered", "scaled", "stretched", "wallpaper"},
 		[]string{"Fill", "Center", "Fit", "Stretch", "Tile"}, "Image Placement", "Appearance", "Background", "How an image wallpaper fits the screen", true),
 
@@ -163,6 +175,13 @@ var Schema = map[string]Setting{
 	"dock-position": choice("bottom", []string{"bottom", "left", "right"}, []string{"Bottom", "Left", "Right"},
 		"Desktop Dock Position", "Overview", "Dock", "Screen edge for the desktop dock", false),
 	"dock-icon-size":    n(48, 32, 80, 4, "Icon Size", "Overview", "Dock", "Size of dock icons in pixels", false),
+	"dock-padding":      n(10, 0, 32, 1, "Inner Padding", "Overview", "Dock", "Space between dock edges and icons", true),
+	"dock-spacing":      n(10, 0, 32, 1, "Icon Spacing", "Overview", "Dock", "Space between dock icons", true),
+	"dock-margin":       n(16, 0, 48, 1, "Overview Bottom Margin", "Overview", "Dock", "Gap below the dock in the overview", true),
+	"dock-opacity":      n(0.82, 0, 1, 0.05, "Dock Opacity", "Overview", "Dock", "0 is transparent; 1 is solid", false),
+	"dock-radius":       n(20, 0, 48, 1, "Dock Roundness", "Overview", "Dock", "Independent of menu corner roundness", false),
+	"dock-show-apps":    b(true, "Show Apps Button", "Overview", "Dock", "Put an app grid button at the end of the dock", false),
+	"dock-edge-gap":     n(6, 0, 48, 1, "Desktop Edge Gap", "Overview", "Dock", "Space between the desktop dock and screen edge", false),
 	"dock-running-dots": b(true, "Running Dots", "Overview", "Dock", "A dot under apps that are open", true),
 	"media-controls":    b(true, "Media Controls", "Overview", "Calendar", "Show what's playing above the notifications", false),
 
@@ -482,6 +501,30 @@ func (st *Store) All() map[string]any {
 		out[k], _ = st.Get(k)
 	}
 	return out
+}
+
+// Reload reads edits made outside Cali Settings and reports changed keys.
+// A missing user file restores the system or built-in defaults.
+func (st *Store) Reload() ([]string, error) {
+	values, err := ReadFile(st.path)
+	if os.IsNotExist(err) {
+		values, err = map[string]any{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	before := st.All()
+	st.mu.Lock()
+	st.values = values
+	st.mu.Unlock()
+	var changed []string
+	for _, key := range Keys() {
+		after, _ := st.Get(key)
+		if !reflect.DeepEqual(before[key], after) {
+			changed = append(changed, key)
+		}
+	}
+	return changed, nil
 }
 
 // Set validates and saves a value. It reports whether the value changed.

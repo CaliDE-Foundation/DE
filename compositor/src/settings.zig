@@ -61,6 +61,12 @@ const number_settings = [_]NumberSetting{
     .{ .name = "overview-dim", .ptr = &cfg.overview_dim },
     .{ .name = "overview-window-gap", .ptr = &cfg.overview_gap },
     .{ .name = "dock-icon-size", .ptr = &cfg.dock_icon_size },
+    .{ .name = "dock-padding", .ptr = &cfg.dock_padding },
+    .{ .name = "dock-spacing", .ptr = &cfg.dock_spacing },
+    .{ .name = "dock-margin", .ptr = &cfg.dock_margin },
+    .{ .name = "dock-opacity", .ptr = &cfg.dock_opacity },
+    .{ .name = "dock-radius", .ptr = &cfg.dock_radius },
+    .{ .name = "dock-edge-gap", .ptr = &cfg.dock_edge_gap },
     .{ .name = "wobbly-strength", .ptr = &cfg.wobbly_strength },
     .{ .name = "wobbly-friction", .ptr = &cfg.wobbly_friction },
     .{ .name = "tiling-gap", .ptr = &cfg.tiling_gap },
@@ -77,6 +83,7 @@ const bool_settings = [_]BoolSetting{
     .{ .name = "overview-search", .ptr = &cfg.overview_search },
     .{ .name = "app-folders", .ptr = &cfg.app_folders },
     .{ .name = "dock-running-dots", .ptr = &cfg.dock_running_dots },
+    .{ .name = "dock-show-apps", .ptr = &cfg.dock_show_apps },
     .{ .name = "media-controls", .ptr = &cfg.media_controls },
     .{ .name = "media-in-top-bar", .ptr = &cfg.media_top_bar },
     .{ .name = "wobbly-windows", .ptr = &cfg.wobbly },
@@ -92,12 +99,14 @@ const bool_settings = [_]BoolSetting{
 };
 
 // Color settings, kept as text and turned into colors together.
-var color_text: [6][32]u8 = .{
-    ("coral" ++ "\x00" ** 27).*, ("#e2725b" ++ "\x00" ** 25).*,
+var color_text: [10][32]u8 = .{
+    ("coral" ++ "\x00" ** 27).*,    ("#e2725b" ++ "\x00" ** 25).*,
     ("charcoal" ++ "\x00" ** 24).*, ("#2e2e32" ++ "\x00" ** 25).*,
-    ("black" ++ "\x00" ** 27).*, ("#000000" ++ "\x00" ** 25).*,
+    ("black" ++ "\x00" ** 27).*,    ("#000000" ++ "\x00" ** 25).*,
+    ("default" ++ "\x00" ** 25).*,  ("#2a2a2a" ++ "\x00" ** 25).*,
+    ("white" ++ "\x00" ** 27).*,    ("#ffffff" ++ "\x00" ** 25).*,
 };
-const color_keys = [_][]const u8{ "accent-color", "accent-custom", "surface-color", "surface-custom", "panel-color", "panel-custom" };
+const color_keys = [_][]const u8{ "accent-color", "accent-custom", "surface-color", "surface-custom", "panel-color", "panel-custom", "dock-color", "dock-custom", "dock-indicator-color", "dock-indicator-custom" };
 
 fn colorText(i: usize) []const u8 {
     return std.mem.sliceTo(&color_text[i], 0);
@@ -110,7 +119,7 @@ fn recomputeColors() void {
     else
         c.cali_shell_accent_rgba(@ptrCast(&color_text[0]));
     const surfaces = [_]struct { []const u8, u32 }{
-        .{ "charcoal", 0x2e2e32 }, .{ "black", 0x141416 }, .{ "slate", 0x2b3245 },
+        .{ "charcoal", 0x2e2e32 }, .{ "black", 0x141416 },  .{ "slate", 0x2b3245 },
         .{ "plum", 0x3b2c40 },     .{ "forest", 0x253a2f }, .{ "mocha", 0x3b302a },
     };
     cfg.surface_rgb = cfg.parseHex(colorText(3)) orelse 0x2e2e32;
@@ -119,6 +128,11 @@ fn recomputeColors() void {
     }
     const panel = colorText(4);
     cfg.panel_rgb = if (eql(u8, panel, "surface")) cfg.surface_rgb else if (eql(u8, panel, "accent")) ui.accent >> 8 else if (eql(u8, panel, "custom")) (cfg.parseHex(colorText(5)) orelse 0) else 0;
+    const dock = colorText(6);
+    cfg.dock_rgb = if (eql(u8, dock, "surface")) cfg.surface_rgb else if (eql(u8, dock, "accent")) ui.accent >> 8 else if (eql(u8, dock, "custom")) (cfg.parseHex(colorText(7)) orelse 0x2a2a2a) else 0x2a2a2a;
+    const indicator = colorText(8);
+    const indicator_rgb: u32 = if (eql(u8, indicator, "accent")) ui.accent >> 8 else if (eql(u8, indicator, "custom")) (cfg.parseHex(colorText(9)) orelse 0xffffff) else 0xffffff;
+    cfg.dock_indicator_rgba = (indicator_rgb << 8) | 0xff;
 }
 
 var clock_date = true;
@@ -245,7 +259,7 @@ fn apply(key: [:0]const u8, value: ?*c.GVariant) void {
         var n: usize = 0;
         const items = c.g_variant_get_strv(value, &n);
         defer c.g_free(@ptrCast(items));
-        const joined = c.g_strjoinv("\n", @constCast(@ptrCast(items)));
+        const joined = c.g_strjoinv("\n", @ptrCast(@constCast(items)));
         defer c.g_free(joined);
         @import("rules.zig").set(joined);
     } else if (eql(u8, key, "keyboard-layouts") and is(value, "as")) {

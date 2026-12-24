@@ -306,7 +306,7 @@ fn wallpaper_row(settings: &Settings, e: &Entry, value: Option<&glib::Variant>) 
     if !current.is_empty() && !current.starts_with("cali-") {
         combo.set_subtitle(&current);
     }
-    let pick = gtk::Button::builder().label("Choose Image\u{2026}").valign(gtk::Align::Center).build();
+    let pick = gtk::Button::builder().label("Choose Image or GIF\u{2026}").valign(gtk::Align::Center).build();
     {
         let settings = settings.clone();
         let combo = combo.clone();
@@ -315,6 +315,7 @@ fn wallpaper_row(settings: &Settings, e: &Entry, value: Option<&glib::Variant>) 
             filter.set_name(Some("Images"));
             filter.add_mime_type("image/png");
             filter.add_mime_type("image/jpeg");
+            filter.add_mime_type("image/gif");
             let filters = gio::ListStore::new::<gtk::FileFilter>();
             filters.append(&filter);
             let dialog = gtk::FileDialog::builder().title("Choose a Wallpaper").filters(&filters).build();

@@ -23,6 +23,9 @@ commands:
   reset KEY          go back to the default
   export [FILE]      save your whole setup (stdout without FILE)
   import FILE        load a setup; settings it leaves out go back to defaults
+  reload             reread cali.toml after editing it by hand
+  style list         show desktop style starting points
+  style NAME         apply a style (other settings stay as they are)
   ext list           show installed extensions
   ext install SRC    install from a folder, .zip, .tar.gz or https:// link
   ext on|off ID      turn an extension on or off
@@ -165,6 +168,21 @@ func main() {
 			fail("%v", err)
 		}
 		fmt.Printf("imported %d settings\n", n)
+	case "reload":
+		if len(args) != 0 {
+			fail("usage: calictl reload")
+		}
+		obj := settingsd()
+		if obj == nil {
+			fail("Cali isn't running; start it and try again")
+		}
+		var n uint32
+		if err := obj.Call("org.calide.Settings.Reload", 0).Store(&n); err != nil {
+			fail("%v", err)
+		}
+		fmt.Printf("reloaded %d changed settings\n", n)
+	case "style":
+		styleCommand(args)
 	case "ext":
 		extCommand(args)
 	default:

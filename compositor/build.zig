@@ -47,6 +47,7 @@ pub fn build(b: *std.Build) void {
         }
         mod.linkSystemLibrary("libsookie-52", .{ .use_pkg_config = .force });
         mod.linkSystemLibrary("atk-bridge-2.0", .{ .use_pkg_config = .force });
+        mod.linkSystemLibrary("gdk-pixbuf-2.0", .{ .use_pkg_config = .force });
         // Sookie's public Clutter/Cogl headers include these, but its .pc
         // lists them only as Requires.private, so pkg-config --cflags for
         // libsookie-52 alone leaves out their include paths (pango/pango.h).

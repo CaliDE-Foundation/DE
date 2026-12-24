@@ -13,7 +13,6 @@ const config = @import("config.zig");
 const c = plugin.c;
 
 const max_apps = 24;
-const edge_gap: f32 = 6; // between the dock and the screen edge
 const trigger_size: f32 = 2; // autohide: the strip at the edge that reveals it
 
 const App = struct { info: *c.GAppInfo, window: ?*c.MetaWindow };
@@ -140,9 +139,12 @@ pub fn rebuild() void {
 
     var style = c.cali_shell_dock_style();
     style.icon_size = config.dock_icon_size;
-    style.corner_radius = config.radius(1.1);
+    style.padding = config.dock_padding;
+    style.spacing = config.dock_spacing;
+    style.background = config.dockBackground();
+    style.corner_radius = config.dock_radius;
     const vertical = config.dock_position != .bottom;
-    const n: f32 = @floatFromInt(n_apps + 1);
+    const n: f32 = @floatFromInt(@max(1, n_apps + @as(usize, @intFromBool(config.dock_show_apps))));
     const long = n * style.icon_size + (n - 1) * style.spacing + 2 * style.padding;
     const short = style.icon_size + 2 * style.padding;
     const w = if (vertical) short else long;
@@ -158,14 +160,14 @@ pub fn rebuild() void {
 
     const a = ui.roundedRect(w, h, style.corner_radius, style.background);
     const pos: [2]f32 = switch (config.dock_position) {
-        .bottom => .{ mx + (mw - w) / 2, my + mh - h - edge_gap },
-        .left => .{ mx + edge_gap, my + top + (mh - top - h) / 2 },
-        .right => .{ mx + mw - w - edge_gap, my + top + (mh - top - h) / 2 },
+        .bottom => .{ mx + (mw - w) / 2, my + mh - h - config.dock_edge_gap },
+        .left => .{ mx + config.dock_edge_gap, my + top + (mh - top - h) / 2 },
+        .right => .{ mx + mw - w - config.dock_edge_gap, my + top + (mh - top - h) / 2 },
     };
     c.clutter_actor_set_position(a, pos[0], pos[1]);
     c.clutter_actor_set_reactive(a, 1);
     ui.accessible(a, c.ATK_ROLE_TOOL_BAR, "Dock");
-    thickness = short + 2 * edge_gap;
+    thickness = short + 2 * config.dock_edge_gap;
 
     const focus = c.meta_display_get_focus_window(d);
     for (apps[0..n_apps], 0..) |app, i| {
@@ -180,7 +182,7 @@ pub fn rebuild() void {
         c.clutter_actor_add_child(a, button);
         if (app.window != null and config.dock_running_dots) {
             const size: f32 = if (app.window == focus) style.running_dot * 2.5 else style.running_dot;
-            const dot = ui.roundedRect(if (vertical) style.running_dot else size, if (vertical) size else style.running_dot, style.running_dot / 2, 0xffffffff);
+            const dot = ui.roundedRect(if (vertical) style.running_dot else size, if (vertical) size else style.running_dot, style.running_dot / 2, config.dock_indicator_rgba);
             const along = offset + (style.icon_size - size) / 2;
             switch (config.dock_position) {
                 .bottom => c.clutter_actor_set_position(dot, along, h - style.running_dot - 2),
@@ -190,19 +192,21 @@ pub fn rebuild() void {
             c.clutter_actor_add_child(a, dot);
         }
     }
-    const show_apps = ui.roundedRect(style.icon_size, style.icon_size, 14, 0xffffff1a);
-    const grid_icon = ui.icon("view-app-grid-symbolic", 24, true, 0xffffff);
-    ui.center(grid_icon, show_apps, c.CLUTTER_ALIGN_BOTH);
-    c.clutter_actor_add_child(show_apps, grid_icon);
-    c.clutter_actor_set_pivot_point(show_apps, 0.5, 0.5);
-    const last = style.padding + @as(f32, @floatFromInt(n_apps)) * (style.icon_size + style.spacing);
-    if (vertical) c.clutter_actor_set_position(show_apps, style.padding, last) else c.clutter_actor_set_position(show_apps, last, style.padding);
-    c.clutter_actor_set_reactive(show_apps, 1);
-    ui.accessible(show_apps, c.ATK_ROLE_PUSH_BUTTON, "Show Apps");
-    plugin.connect(show_apps, "button-release-event", &onShowApps, null);
-    plugin.connect(show_apps, "enter-event", &onHover, null);
-    plugin.connect(show_apps, "leave-event", &onUnhover, null);
-    c.clutter_actor_add_child(a, show_apps);
+    if (config.dock_show_apps) {
+        const show_apps = ui.roundedRect(style.icon_size, style.icon_size, 14, 0xffffff1a);
+        const grid_icon = ui.icon("view-app-grid-symbolic", 24, true, 0xffffff);
+        ui.center(grid_icon, show_apps, c.CLUTTER_ALIGN_BOTH);
+        c.clutter_actor_add_child(show_apps, grid_icon);
+        c.clutter_actor_set_pivot_point(show_apps, 0.5, 0.5);
+        const last = style.padding + @as(f32, @floatFromInt(n_apps)) * (style.icon_size + style.spacing);
+        if (vertical) c.clutter_actor_set_position(show_apps, style.padding, last) else c.clutter_actor_set_position(show_apps, last, style.padding);
+        c.clutter_actor_set_reactive(show_apps, 1);
+        ui.accessible(show_apps, c.ATK_ROLE_PUSH_BUTTON, "Show Apps");
+        plugin.connect(show_apps, "button-release-event", &onShowApps, null);
+        plugin.connect(show_apps, "enter-event", &onHover, null);
+        plugin.connect(show_apps, "leave-event", &onUnhover, null);
+        c.clutter_actor_add_child(a, show_apps);
+    }
 
     c.clutter_actor_add_child(parent, a);
     actor = a;
