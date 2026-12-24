@@ -18,6 +18,16 @@ if ! "$bin/cali-compositor" --help 2>&1 | grep -q -- '--devkit'; then
   echo 'devkit-native: Sookie lacks Devkit support; run make native-devkit' >&2
   exit 1
 fi
+if [[ -n ${CALI_STYLE:-} ]]; then
+  if ! "$bin/calictl" style list >/dev/null 2>&1; then
+    echo 'devkit-native: calictl is too old for styles; run make native-devkit' >&2
+    exit 1
+  fi
+  if ! "$bin/calictl" style list | grep -qx "$CALI_STYLE"; then
+    echo "devkit-native: unknown style: $CALI_STYLE" >&2
+    exit 1
+  fi
+fi
 
 runtime=$(mktemp -d)
 chmod 700 "$runtime"
@@ -43,10 +53,18 @@ dbus-run-session -- bash -c '
       sleep 0.2
     done
     if [[ -n ${CALI_STYLE:-} ]]; then
+      applied=0
       for _ in {1..50}; do
-        calictl style "$CALI_STYLE" >/dev/null 2>&1 && break
+        if calictl style "$CALI_STYLE" >/dev/null 2>&1; then
+          echo "devkit-native: applied $CALI_STYLE style"
+          applied=1
+          break
+        fi
         sleep 0.2
       done
+      if [[ $applied != 1 ]]; then
+        echo "devkit-native: could not apply $CALI_STYLE style" >&2
+      fi
     fi
     if [[ -n ${CALI_APP:-} ]]; then
       read -r -a app <<< "$CALI_APP"
