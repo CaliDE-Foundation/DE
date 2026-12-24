@@ -208,7 +208,7 @@ check-native: zig-bootstrap
 native: zig-bootstrap
 	scripts/build-native.sh
 native-devkit: zig-bootstrap
-	CALI_NATIVE_DEVKIT=enabled scripts/build-native.sh
+	CALI_NATIVE_DEVKIT=enabled SOOKIE_SRC="$(SOOKIE_SRC)" scripts/build-native.sh
 devkit-native: native-devkit
 	scripts/devkit-native.sh
 memory-report:
