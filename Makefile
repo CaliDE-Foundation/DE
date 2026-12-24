@@ -202,11 +202,15 @@ clean:
 	cargo clean
 	rm -rf out compositor/.zig-cache compositor/zig-out
 
-.PHONY: check-native native memory-report test-portability
+.PHONY: check-native native native-devkit devkit-native memory-report test-portability
 check-native: zig-bootstrap
 	python3 scripts/check-native.py
 native: zig-bootstrap
 	scripts/build-native.sh
+native-devkit: zig-bootstrap
+	CALI_NATIVE_DEVKIT=enabled scripts/build-native.sh
+devkit-native: native-devkit
+	scripts/devkit-native.sh
 memory-report:
 	python3 scripts/memory-report.py
 test-portability:

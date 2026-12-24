@@ -10,7 +10,7 @@ export XDG_DATA_DIRS="$prefix/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share
 build_dir=sookie/_build-native
 options=(--prefix="$prefix" --libdir=lib
         -Dudev_dir="$prefix/lib/udev" -Dtests=disabled -Dprofiler=false
-        -Ddocs=false -Ddevkit=disabled -Dbash_completion=false)
+        -Ddocs=false -Ddevkit="${CALI_NATIVE_DEVKIT:-disabled}" -Dbash_completion=false)
 if [[ -f "$build_dir/meson-private/coredata.dat" ]]; then
   meson setup --reconfigure "$build_dir" "${options[@]}"
 else

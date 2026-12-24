@@ -51,3 +51,16 @@ calictl set dock-show-apps false
 To save your combination, use `calictl export my-setup.toml`. Import it later
 with `calictl import my-setup.toml`. After editing `cali.toml` directly, use
 `calictl reload`.
+
+## Boot a test session
+
+On a Wayland host with native build dependencies, run:
+
+```sh
+CALI_STYLE=rice make devkit-native
+```
+
+This builds Sookie with Devkit support, then opens a nested Cali window with
+its own runtime and config directory. If the Sookie submodule is not checked
+out, pass its source path, for example `SOOKIE_SRC=../Sookie`. The test
+session closes when the Devkit window closes or you press Ctrl+C.
